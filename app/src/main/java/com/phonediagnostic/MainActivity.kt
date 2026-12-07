@@ -74,6 +74,11 @@ import com.phonediagnostic.data.ReportExporter
 import com.phonediagnostic.data.ThermalState
 import com.phonediagnostic.data.ThemeMode
 import com.phonediagnostic.ui.AboutScreen
+import com.phonediagnostic.ui.BenchmarksScreen
+import com.phonediagnostic.ui.LockScreen
+import com.phonediagnostic.ui.NetworkActivityScreen
+import com.phonediagnostic.data.AppPreferences
+import android.app.KeyguardManager
 import com.phonediagnostic.ui.AppScreen
 import com.phonediagnostic.ui.BatteryScreen
 import com.phonediagnostic.ui.CheckupScreen
@@ -130,11 +135,83 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DeviceViewModel by viewModels()
 
+    /** App lock: true while the user still has to unlock. Compose state, so the UI follows. */
+    private var locked by mutableStateOf(false)
+    private var backgroundedAt = 0L
+
+    private val unlockLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) locked = false
+        }
+
+    private fun appLockActive(): Boolean {
+        if (!AppPreferences(this).appLock) return false
+        // If the screen lock was removed since, there is nothing to check against.
+        return getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (backgroundedAt > 0 && appLockActive() &&
+            SystemClock.elapsedRealtime() - backgroundedAt > LOCK_AFTER_MS
+        ) {
+            locked = true
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        backgroundedAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LOCKED, locked)
+    }
+
+    private fun authenticate() {
+        if (!appLockActive()) {
+            locked = false
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle(getString(R.string.lock_prompt_title))
+                .setAllowedAuthenticators(
+                    android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+                .build()
+            prompt.authenticate(
+                android.os.CancellationSignal(),
+                mainExecutor,
+                object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(
+                        result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?
+                    ) {
+                        locked = false
+                    }
+                }
+            )
+        } else {
+            val km = getSystemService(KeyguardManager::class.java)
+            @Suppress("DEPRECATION")
+            val intent = km?.createConfirmDeviceCredentialIntent(getString(R.string.lock_prompt_title), null)
+            if (intent == null) {
+                locked = false
+            } else {
+                unlockLauncher.launch(intent)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) clearSharedReports()
         applySecureFlag(viewModel.secureScreens.value)
+        if (savedInstanceState == null) locked = appLockActive()
+        else locked = savedInstanceState.getBoolean(STATE_LOCKED, false) && appLockActive()
 
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -150,6 +227,10 @@ class MainActivity : ComponentActivity() {
 
             PhoneDiagnosticTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
+                    if (locked) {
+                        LockScreen(onUnlock = { authenticate() })
+                        return@Surface
+                    }
                     val report by viewModel.report.collectAsStateWithLifecycle()
                     val isLive by viewModel.isLive.collectAsStateWithLifecycle()
                     val lastUpdated by viewModel.lastUpdated.collectAsStateWithLifecycle()
@@ -331,6 +412,8 @@ class MainActivity : ComponentActivity() {
                                             onOpenStability = { viewModel.openStability() },
                                             onOpenCheckup = { viewModel.openCheckup() },
                                             onOpenTools = { viewModel.openTools() },
+                                            onOpenBenchmarks = { viewModel.openBenchmarks() },
+                                            onOpenNetworkActivity = { viewModel.openNetworkActivity() },
                                             onOpenSettings = { viewModel.openSettings() },
                                             onOpenAbout = { viewModel.openAbout() },
                                             onShareText = { shareText() },
@@ -379,8 +462,25 @@ class MainActivity : ComponentActivity() {
                                                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                                             ) {
                                                 { requestAddQuickTile() }
-                                            } else null
+                                            } else null,
+                                            onOpenNetworkActivity = { viewModel.openNetworkActivity() },
+                                            onLogRetentionChange = { viewModel.setLogRetention(it) },
+                                            onPermissionSnapshotChange = { viewModel.setPermissionSnapshot(it) },
+                                            onWipeAll = {
+                                                viewModel.wipeAllData()
+                                                Toast.makeText(this@MainActivity, R.string.settings_wipe_done, Toast.LENGTH_SHORT).show()
+                                            }
                                         )
+                                    }
+                                    AppScreen.BENCHMARKS -> {
+                                        BenchmarksScreen(
+                                            loadTesting = loadTesting,
+                                            onBack = { viewModel.navigateBack() },
+                                            onOpenNetwork = { viewModel.openNetwork() }
+                                        )
+                                    }
+                                    AppScreen.NETWORK_ACTIVITY -> {
+                                        NetworkActivityScreen(onBack = { viewModel.navigateBack() })
                                     }
                                     AppScreen.ABOUT -> {
                                         AboutScreen(
@@ -428,7 +528,8 @@ class MainActivity : ComponentActivity() {
                                             onRunLoadTest = { durationSec, thermal ->
                                                 viewModel.runLoadTest(durationSec, thermal)
                                             },
-                                            onCancelLoadTest = { viewModel.cancelLoadTest() }
+                                            onCancelLoadTest = { viewModel.cancelLoadTest() },
+                                            onOpenBenchmarks = { viewModel.openBenchmarks() }
                                         )
                                     }
                                     AppScreen.THERMALS -> {
@@ -891,6 +992,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        /** Away longer than this and the app lock asks again. */
+        const val LOCK_AFTER_MS = 30_000L
+        const val STATE_LOCKED = "app_locked"
         const val MIME_TEXT = "text/plain"
         const val MIME_JSON = "application/json"
         const val SHARE_DIR = "reports"

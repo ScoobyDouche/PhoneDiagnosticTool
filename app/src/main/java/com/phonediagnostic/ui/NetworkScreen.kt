@@ -44,6 +44,12 @@ import com.phonediagnostic.data.NetworkInfo
 import com.phonediagnostic.data.NetworkSpeedProgress
 import com.phonediagnostic.data.NetworkSpeedResult
 import com.phonediagnostic.data.NetworkSpeedTester
+import com.phonediagnostic.data.AppPreferences
+import com.phonediagnostic.BuildConfig
+import com.phonediagnostic.ui.components.Sparkline
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.phonediagnostic.ui.components.InfoCard
 import com.phonediagnostic.ui.components.InfoRow
@@ -324,7 +330,13 @@ fun NetworkScreen(
 
             item(key = "speed") {
                 InfoCard(title = stringResource(R.string.network_section_speed)) {
-                    SpeedTestPanel(probeEnabled = probeEnabled)
+                    SpeedTestPanel()
+                }
+            }
+
+            item(key = "wifi_signal") {
+                InfoCard(title = stringResource(R.string.network_section_wifi_signal)) {
+                    WifiSignalPanel()
                 }
             }
 
@@ -499,9 +511,12 @@ fun NetworkScreen(
  * spends mobile data.
  */
 @Composable
-private fun SpeedTestPanel(probeEnabled: Boolean) {
+private fun SpeedTestPanel() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs = remember { AppPreferences(context) }
+    val enabled = remember { prefs.speedTestEnabled }
+    val server = remember { prefs.speedTestServer }
     var running by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<NetworkSpeedProgress?>(null) }
     var result by remember { mutableStateOf<NetworkSpeedResult?>(null) }
@@ -511,6 +526,8 @@ private fun SpeedTestPanel(probeEnabled: Boolean) {
     val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
     val metered = cm?.isActiveNetworkMetered ?: true
     val (downMb, upMb) = NetworkSpeedTester.budgetsMb(metered)
+    val serverLabel = if (server.isBlank()) NetworkSpeedTester.SERVER
+        else runCatching { java.net.URI(server).host }.getOrNull() ?: server
 
     fun start() {
         error = null
@@ -519,7 +536,10 @@ private fun SpeedTestPanel(probeEnabled: Boolean) {
         running = true
         scope.launch {
             try {
-                result = NetworkSpeedTester.run(metered) { progress = it }
+                result = NetworkSpeedTester.run(
+                    metered,
+                    server.ifBlank { NetworkSpeedTester.DEFAULT_SERVER }
+                ) { progress = it }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -534,31 +554,33 @@ private fun SpeedTestPanel(probeEnabled: Boolean) {
     }
 
     Column {
-        if (!probeEnabled) {
-            Text(
-                text = stringResource(R.string.network_speed_off),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (!BuildConfig.NETWORK_ENABLED) {
+            HintLine(stringResource(R.string.offline_build_network))
             return@Column
         }
-        Text(
-            text = stringResource(
+        if (!enabled) {
+            HintLine(stringResource(R.string.network_speed_off))
+            return@Column
+        }
+        HintLine(
+            stringResource(
                 if (metered) R.string.network_speed_body_metered else R.string.network_speed_body,
-                NetworkSpeedTester.SERVER, downMb + upMb
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+                serverLabel, downMb + upMb
+            )
         )
         progress?.let { p ->
             Spacer(modifier = Modifier.height(8.dp))
-            InfoRow(
-                stringResource(
-                    if (p.phase == NetworkSpeedProgress.Phase.DOWNLOAD) R.string.network_speed_download
-                    else R.string.network_speed_upload
-                ),
-                stringResource(R.string.network_speed_mbps, p.currentMbps)
-            )
+            if (p.phase == NetworkSpeedProgress.Phase.LATENCY) {
+                InfoRow(stringResource(R.string.network_speed_idle_latency), stringResource(R.string.network_measuring))
+            } else {
+                InfoRow(
+                    stringResource(
+                        if (p.phase == NetworkSpeedProgress.Phase.DOWNLOAD) R.string.network_speed_download
+                        else R.string.network_speed_upload
+                    ),
+                    stringResource(R.string.network_speed_mbps, p.currentMbps)
+                )
+            }
         }
         result?.let { r ->
             Spacer(modifier = Modifier.height(8.dp))
@@ -571,9 +593,23 @@ private fun SpeedTestPanel(probeEnabled: Boolean) {
                 r.uploadMbps?.let { stringResource(R.string.network_speed_mbps, it) } ?: "—"
             )
             InfoRow(
+                stringResource(R.string.network_speed_idle_latency),
+                r.idleLatencyMs?.let { "$it ms" } ?: "—"
+            )
+            InfoRow(
+                stringResource(R.string.network_speed_loaded_latency),
+                r.loadedLatencyMs?.let { "$it ms" } ?: "—"
+            )
+            InfoRow(
+                stringResource(R.string.network_speed_bufferbloat),
+                r.bufferbloatMs?.let { stringResource(R.string.network_speed_bufferbloat_value, it, r.bufferbloatGrade.toString()) } ?: "—"
+            )
+            InfoRow(
                 stringResource(R.string.network_speed_data_used),
                 stringResource(R.string.network_speed_mb, r.dataUsedMb)
             )
+            Spacer(modifier = Modifier.height(4.dp))
+            HintLine(stringResource(R.string.network_speed_bufferbloat_hint))
         }
         error?.let {
             Spacer(modifier = Modifier.height(8.dp))
@@ -615,4 +651,75 @@ private fun SpeedTestPanel(probeEnabled: Boolean) {
             )
         }
     }
+}
+
+/**
+ * Live Wi-Fi signal strength while the card is on screen, once a second, for
+ * walking around to find weak spots. Nothing is stored. Reading RSSI needs no
+ * location permission; the network name and BSSID are not read.
+ */
+@Composable
+private fun WifiSignalPanel() {
+    val context = LocalContext.current
+    var samples by remember { mutableStateOf(listOf<Int>()) }
+    var running by remember { mutableStateOf(false) }
+
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val wifi = context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+        while (isActive) {
+            @Suppress("DEPRECATION")
+            val rssi = runCatching { wifi?.connectionInfo?.rssi }.getOrNull()
+            // -127 / Integer.MIN_VALUE mean "not connected".
+            if (rssi != null && rssi > -127 && rssi < 0) {
+                samples = (samples + rssi).takeLast(WIFI_WINDOW)
+            }
+            delay(1000)
+        }
+    }
+
+    Column {
+        HintLine(stringResource(R.string.network_wifi_signal_hint))
+        if (samples.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            val now = samples.last()
+            InfoRow(stringResource(R.string.network_wifi_signal_now), stringResource(R.string.network_wifi_dbm, now, stringResource(wifiQuality(now))))
+            InfoRow(stringResource(R.string.label_min), stringResource(R.string.network_wifi_dbm_plain, samples.min()))
+            InfoRow(stringResource(R.string.label_max), stringResource(R.string.network_wifi_dbm_plain, samples.max()))
+            Spacer(modifier = Modifier.height(6.dp))
+            Sparkline(
+                values = samples.map { it.toFloat() },
+                minValue = -95f,
+                maxValue = -30f,
+                modifier = Modifier.fillMaxWidth().height(64.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = { running = !running }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(
+                    if (running) R.string.network_wifi_signal_stop else R.string.network_wifi_signal_start
+                )
+            )
+        }
+    }
+}
+
+private const val WIFI_WINDOW = 120
+
+private fun wifiQuality(rssi: Int): Int = when {
+    rssi >= -55 -> R.string.wifi_quality_excellent
+    rssi >= -67 -> R.string.wifi_quality_good
+    rssi >= -75 -> R.string.wifi_quality_fair
+    rssi >= -85 -> R.string.wifi_quality_weak
+    else -> R.string.wifi_quality_very_weak
+}
+
+@Composable
+private fun HintLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

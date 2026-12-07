@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Thermostat
@@ -71,6 +73,8 @@ fun MoreScreen(
     onOpenStability: () -> Unit,
     onOpenCheckup: () -> Unit,
     onOpenTools: () -> Unit,
+    onOpenBenchmarks: () -> Unit,
+    onOpenNetworkActivity: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onShareText: () -> Unit,
@@ -165,6 +169,19 @@ fun MoreScreen(
                     )
                     GroupDivider()
                     MoreLink(
+                        icon = Icons.Filled.BugReport,
+                        title = stringResource(R.string.more_stability),
+                        subtitle = stringResource(R.string.more_stability_sub),
+                        onClick = onOpenStability
+                    )
+                }
+            }
+
+            // ── Tests ────────────────────────────────────────────────────
+            item { SectionHeader(stringResource(R.string.more_section_tests)) }
+            item {
+                MoreGroup {
+                    MoreLink(
                         icon = Icons.AutoMirrored.Filled.FactCheck,
                         title = stringResource(R.string.more_checkup),
                         subtitle = stringResource(R.string.more_checkup_sub),
@@ -172,17 +189,37 @@ fun MoreScreen(
                     )
                     GroupDivider()
                     MoreLink(
-                        icon = Icons.Filled.BugReport,
-                        title = stringResource(R.string.more_stability),
-                        subtitle = stringResource(R.string.more_stability_sub),
-                        onClick = onOpenStability
+                        icon = Icons.Filled.Speed,
+                        title = stringResource(R.string.more_benchmarks),
+                        subtitle = stringResource(R.string.more_benchmarks_sub),
+                        onClick = onOpenBenchmarks
                     )
                     GroupDivider()
+                    MoreLink(
+                        icon = Icons.Filled.Build,
+                        title = stringResource(R.string.more_tools),
+                        subtitle = stringResource(R.string.more_tools_sub),
+                        onClick = onOpenTools
+                    )
+                }
+            }
+
+            // ── Privacy ──────────────────────────────────────────────────
+            item { SectionHeader(stringResource(R.string.more_section_privacy)) }
+            item {
+                MoreGroup {
                     MoreLink(
                         icon = Icons.Filled.Shield,
                         title = stringResource(R.string.more_privacy),
                         subtitle = stringResource(R.string.more_privacy_sub),
                         onClick = onOpenPrivacy
+                    )
+                    GroupDivider()
+                    MoreLink(
+                        icon = Icons.Filled.SwapVert,
+                        title = stringResource(R.string.more_network_activity),
+                        subtitle = stringResource(R.string.more_network_activity_sub),
+                        onClick = onOpenNetworkActivity
                     )
                 }
             }
@@ -225,13 +262,6 @@ fun MoreScreen(
             item { SectionHeader(stringResource(R.string.more_section_app)) }
             item {
                 MoreGroup {
-                    MoreLink(
-                        icon = Icons.Filled.Build,
-                        title = stringResource(R.string.more_tools),
-                        subtitle = stringResource(R.string.more_tools_sub),
-                        onClick = onOpenTools
-                    )
-                    GroupDivider()
                     MoreLink(
                         icon = Icons.Filled.Settings,
                         title = stringResource(R.string.more_settings),

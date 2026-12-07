@@ -26,7 +26,7 @@ Builds:
     commit: v1.5.0
     subdir: app
     gradle:
-      - yes
+      - full
 
 # After a signed-release cutover, prefer building the release variant and document
 # any non-debug signing in the fdroiddata MR description. F-Droid generally

@@ -20,6 +20,24 @@ android {
         }
     }
 
+    // Two builds of the same app. "full" can run the optional latency check and
+    // speed test; "offline" has no INTERNET permission at all, so Android itself
+    // guarantees it cannot send anything. Both install side by side.
+    flavorDimensions += "network"
+    productFlavors {
+        create("full") {
+            dimension = "network"
+            isDefault = true
+            buildConfigField("boolean", "NETWORK_ENABLED", "true")
+        }
+        create("offline") {
+            dimension = "network"
+            applicationIdSuffix = ".offline"
+            versionNameSuffix = "-offline"
+            buildConfigField("boolean", "NETWORK_ENABLED", "false")
+        }
+    }
+
     signingConfigs {
         create("ciDebug") {
             val keystoreFile = rootProject.file("keystore/debug.keystore")

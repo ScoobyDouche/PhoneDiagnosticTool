@@ -33,6 +33,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.OutlinedButton
 import com.phonediagnostic.R
+import com.phonediagnostic.BuildConfig
+import com.phonediagnostic.data.AppPreferences
+import com.phonediagnostic.data.NetworkSpeedTester
+import android.app.KeyguardManager
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import com.phonediagnostic.data.DiagnosticLog
 import com.phonediagnostic.data.LatencyTarget
 import com.phonediagnostic.data.ThemeMode
@@ -65,7 +79,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenTools: () -> Unit,
-    onAddQuickTile: (() -> Unit)?
+    onAddQuickTile: (() -> Unit)?,
+    onOpenNetworkActivity: () -> Unit = {},
+    onLogRetentionChange: (Int) -> Unit = {},
+    onPermissionSnapshotChange: (Boolean) -> Unit = {},
+    onWipeAll: () -> Unit = {}
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -91,10 +109,19 @@ fun SettingsScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = stringResource(R.string.settings_privacy_heading),
+                text = stringResource(R.string.settings_network_heading),
                 style = MaterialTheme.typography.titleMedium
             )
+            Box(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(
+                    if (BuildConfig.NETWORK_ENABLED) R.string.settings_network_intro else R.string.offline_build_network
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Box(modifier = Modifier.height(8.dp))
+            if (BuildConfig.NETWORK_ENABLED) {
             SettingSwitch(
                 title = stringResource(R.string.settings_latency_title),
                 description = stringResource(R.string.settings_latency_description),
@@ -139,6 +166,17 @@ fun SettingsScreen(
                 }
             }
             Box(modifier = Modifier.height(12.dp))
+            SpeedTestSettings()
+            }
+
+            Box(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Box(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.settings_privacy_heading),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Box(modifier = Modifier.height(8.dp))
             SettingSwitch(
                 title = stringResource(R.string.settings_redact_title),
                 description = stringResource(R.string.settings_redact_description),
@@ -165,6 +203,13 @@ fun SettingsScreen(
                 description = stringResource(R.string.settings_history_description),
                 checked = historyEnabled,
                 onCheckedChange = onHistoryEnabledChange
+            )
+            Box(modifier = Modifier.height(12.dp))
+            ExtraPrivacySettings(
+                onOpenNetworkActivity = onOpenNetworkActivity,
+                onLogRetentionChange = onLogRetentionChange,
+                onPermissionSnapshotChange = onPermissionSnapshotChange,
+                onWipeAll = onWipeAll
             )
 
             Box(modifier = Modifier.height(24.dp))
@@ -451,5 +496,161 @@ private fun ElevatedAccessSection(
         OutlinedButton(onClick = onRefreshElevated) {
             Text(stringResource(R.string.elevated_refresh))
         }
+    }
+}
+
+/** Speed-test switch and optional self-hosted server. Reads and writes prefs directly. */
+@Composable
+private fun SpeedTestSettings() {
+    val context = LocalContext.current
+    val prefs = remember { AppPreferences(context) }
+    var enabled by remember { mutableStateOf(prefs.speedTestEnabled) }
+    var server by remember { mutableStateOf(prefs.speedTestServer) }
+    val valid = NetworkSpeedTester.normaliseServer(server) != null
+
+    SettingSwitch(
+        title = stringResource(R.string.settings_speed_title),
+        description = stringResource(R.string.settings_speed_description),
+        checked = enabled,
+        onCheckedChange = {
+            enabled = it
+            prefs.speedTestEnabled = it
+        }
+    )
+    if (enabled) {
+        Box(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = server,
+            onValueChange = {
+                server = it
+                if (NetworkSpeedTester.normaliseServer(it) != null) prefs.speedTestServer = it
+            },
+            label = { Text(stringResource(R.string.settings_speed_server)) },
+            placeholder = { Text(NetworkSpeedTester.DEFAULT_SERVER) },
+            singleLine = true,
+            isError = !valid,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            supportingText = {
+                Text(
+                    stringResource(
+                        if (valid) R.string.settings_speed_server_hint else R.string.settings_speed_server_invalid
+                    )
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun ExtraPrivacySettings(
+    onOpenNetworkActivity: () -> Unit,
+    onLogRetentionChange: (Int) -> Unit,
+    onPermissionSnapshotChange: (Boolean) -> Unit,
+    onWipeAll: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { AppPreferences(context) }
+    var appLock by remember { mutableStateOf(prefs.appLock) }
+    var lockError by remember { mutableStateOf(false) }
+    var retention by remember { mutableStateOf(prefs.logRetentionDays) }
+    var snapshot by remember { mutableStateOf(prefs.permissionSnapshot) }
+    var confirmWipe by remember { mutableStateOf(false) }
+
+    SettingSwitch(
+        title = stringResource(R.string.settings_lock_title),
+        description = stringResource(R.string.settings_lock_description),
+        checked = appLock,
+        onCheckedChange = { on ->
+            val secure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+            if (on && !secure) {
+                lockError = true
+            } else {
+                lockError = false
+                appLock = on
+                prefs.appLock = on
+            }
+        }
+    )
+    if (lockError) {
+        Text(
+            text = stringResource(R.string.settings_lock_no_screen_lock),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
+
+    Box(modifier = Modifier.height(12.dp))
+    SettingSwitch(
+        title = stringResource(R.string.settings_snapshot_title),
+        description = stringResource(R.string.settings_snapshot_description),
+        checked = snapshot,
+        onCheckedChange = {
+            snapshot = it
+            onPermissionSnapshotChange(it)
+        }
+    )
+
+    Box(modifier = Modifier.height(12.dp))
+    Text(text = stringResource(R.string.settings_retention_title), style = MaterialTheme.typography.bodyLarge)
+    Text(
+        text = stringResource(R.string.settings_retention_description),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    AppPreferences.LOG_RETENTION_CHOICES.forEach { days ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(
+                    selected = retention == days,
+                    onClick = {
+                        retention = days
+                        onLogRetentionChange(days)
+                    },
+                    role = Role.RadioButton
+                )
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = retention == days, onClick = null)
+            Text(
+                text = stringResource(R.string.settings_retention_days, days),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+    }
+
+    Box(modifier = Modifier.height(12.dp))
+    Text(
+        text = stringResource(R.string.settings_netlog_link),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenNetworkActivity)
+            .padding(vertical = 8.dp)
+    )
+
+    Box(modifier = Modifier.height(8.dp))
+    OutlinedButton(onClick = { confirmWipe = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings_wipe_button), color = MaterialTheme.colorScheme.error)
+    }
+    if (confirmWipe) {
+        AlertDialog(
+            onDismissRequest = { confirmWipe = false },
+            title = { Text(stringResource(R.string.settings_wipe_title)) },
+            text = { Text(stringResource(R.string.settings_wipe_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmWipe = false
+                    onWipeAll()
+                }) { Text(stringResource(R.string.settings_wipe_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmWipe = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 }

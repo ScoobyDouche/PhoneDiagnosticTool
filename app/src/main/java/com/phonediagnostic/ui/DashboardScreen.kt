@@ -340,6 +340,7 @@ private fun ReportList(
                     }
                     s.lifeUsed?.let { InfoRow(stringResource(R.string.label_storage_wear), it) }
                     s.preEol?.let { InfoRow(stringResource(R.string.label_storage_spare), it) }
+                    if (s.lifeUsed != null) WearHistoryRows()
                     InfoRow(stringResource(R.string.label_volumes), s.volumes.size.toString())
                     InfoRow(
                         stringResource(R.string.label_external),

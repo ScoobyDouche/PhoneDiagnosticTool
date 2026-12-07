@@ -51,6 +51,20 @@ import com.phonediagnostic.data.PrivacyAudit
 import com.phonediagnostic.data.SensitiveAccess
 import com.phonediagnostic.data.SensorUse
 import com.phonediagnostic.data.RecentUseEntry
+import com.phonediagnostic.data.AppPreferences
+import com.phonediagnostic.data.PermissionSnapshot
+import com.phonediagnostic.data.TrackerScan
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.phonediagnostic.ui.components.InfoCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,6 +128,8 @@ fun PrivacyScreen(
             }
 
             item { SummaryCard(audit) }
+            item(key = "changes") { PermissionChangesCard(audit, onOpenAppInfo) }
+            item(key = "trackers") { TrackerScanCard(onOpenAppInfo) }
 
             if (audit.posture.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.privacy_device_heading)) }
@@ -541,4 +557,143 @@ private fun ownPermissionPurpose(name: String): Int = when (name.substringAfterL
     "RECEIVE_BOOT_COMPLETED" -> R.string.purpose_boot
     "API_V23" -> R.string.purpose_shizuku
     else -> R.string.purpose_other
+}
+
+/**
+ * What changed since the previous audit: apps that gained or lost sensitive
+ * access. Only works with "Remember permissions" on (off by default), since it
+ * needs the last audit's list stored, encrypted, on the phone.
+ */
+@Composable
+private fun PermissionChangesCard(audit: PrivacyAudit, onOpenAppInfo: (String) -> Unit) {
+    val context = LocalContext.current
+    val enabled = remember { AppPreferences(context).permissionSnapshot }
+    var diff by remember { mutableStateOf<PermissionSnapshot.Diff?>(null) }
+    var first by remember { mutableStateOf(false) }
+
+    LaunchedEffect(audit, enabled) {
+        if (!enabled) return@LaunchedEffect
+        val result = withContext(Dispatchers.IO) {
+            val previous = PermissionSnapshot.load(context)
+            PermissionSnapshot.save(context, audit.apps)
+            previous?.let { (map, taken) -> PermissionSnapshot.diff(map, audit.apps, taken) }
+        }
+        first = result == null
+        diff = result
+    }
+
+    InfoCard(title = stringResource(R.string.privacy_changes_title)) {
+        Column {
+            when {
+                !enabled -> HintText(stringResource(R.string.privacy_changes_off))
+                first -> HintText(stringResource(R.string.privacy_changes_first))
+                diff == null -> HintText(stringResource(R.string.privacy_changes_loading))
+                else -> {
+                    val d = diff!!
+                    d.previousTakenMs?.let {
+                        HintText(stringResource(R.string.privacy_changes_since, formatAgo(System.currentTimeMillis() - it)))
+                    }
+                    if (d.changes.isEmpty() && d.removedApps.isEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.privacy_changes_none), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    d.changes.forEach { c ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = c.label + if (c.newApp) "  ·  " + stringResource(R.string.privacy_changes_new) else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { onOpenAppInfo(c.packageName) }
+                        )
+                        if (c.gained.isNotEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.privacy_changes_gained,
+                                    c.gained.joinToString { context.getString(accessTitle(it)) }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (c.lost.isNotEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.privacy_changes_lost,
+                                    c.lost.joinToString { context.getString(accessTitle(it)) }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (d.removedApps.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        HintText(stringResource(R.string.privacy_changes_removed, d.removedApps.size))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** On-device scan of user-installed apps for known ad and analytics SDKs. */
+@Composable
+private fun TrackerScanCard(onOpenAppInfo: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var results by remember { mutableStateOf<List<TrackerScan.AppTrackers>?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(false) }
+
+    InfoCard(title = stringResource(R.string.trackers_title)) {
+        Column {
+            HintText(stringResource(R.string.trackers_body, TrackerScan.SIGNATURES.size))
+            results?.let { list ->
+                Spacer(Modifier.height(8.dp))
+                if (list.isEmpty()) {
+                    Text(stringResource(R.string.trackers_none), style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Text(
+                        text = stringResource(R.string.trackers_summary, list.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    (if (showAll) list else list.take(8)).forEach { app ->
+                        Spacer(Modifier.height(6.dp))
+                        Column(modifier = Modifier.fillMaxWidth().clickable { onOpenAppInfo(app.packageName) }) {
+                            Text(app.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = app.trackers.joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (list.size > 8) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(if (showAll) R.string.trackers_show_less else R.string.trackers_show_all, list.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { showAll = !showAll }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = {
+                    scanning = true
+                    scope.launch {
+                        results = withContext(Dispatchers.IO) { runCatching { TrackerScan.scan(context) }.getOrDefault(emptyList()) }
+                        scanning = false
+                    }
+                },
+                enabled = !scanning,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(if (scanning) R.string.trackers_scanning else R.string.trackers_scan))
+            }
+        }
+    }
 }

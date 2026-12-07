@@ -120,6 +120,54 @@ fun AboutScreen(
                     .sizeIn(minHeight = 48.dp)
                     .padding(vertical = 12.dp)
             )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.about_signing_heading),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.about_signing_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val fingerprint = androidx.compose.runtime.remember { signingFingerprint(context) }
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    text = fingerprint ?: "—",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(
+                    if (com.phonediagnostic.BuildConfig.NETWORK_ENABLED) R.string.about_build_full
+                    else R.string.about_build_offline
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
+
+/** SHA-256 of the certificate this installed APK was signed with, colon-separated. */
+private fun signingFingerprint(context: android.content.Context): String? = runCatching {
+    val pm = context.packageManager
+    val certs: Array<android.content.pm.Signature>? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+            info.signingInfo?.let { si ->
+                if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures
+        }
+    val cert = certs?.lastOrNull() ?: return@runCatching null
+    java.security.MessageDigest.getInstance("SHA-256").digest(cert.toByteArray())
+        .joinToString(":") { "%02X".format(it) }
+}.getOrNull()
