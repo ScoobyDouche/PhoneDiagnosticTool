@@ -238,13 +238,13 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Build release APK and AAB
+      - name: Build release APKs
         env:
           RELEASE_STORE_FILE: ${{ steps.release_sign.outputs.store_file }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       # Ship the RELEASE variant, not the debug one. The debug build carries
       # android:debuggable, the Compose tooling libraries and no minification —
@@ -279,13 +279,6 @@ jobs:
           done
           cp app/build/outputs/apk/full/release/app-full-release.apk "$STAGE/PhoneDiagnostic-v$VERSION.apk"
           cp app/build/outputs/apk/offline/release/app-offline-release.apk "$STAGE/PhoneDiagnostic-v$VERSION-offline.apk"
-
-          # The bundle is only useful to a store, and only when it carries a real
-          # upload key, so it rides along only then.
-          if [ "${{ steps.release_sign.outputs.enabled }}" = "true" ]; then
-            cp app/build/outputs/bundle/fullRelease/app-full-release.aab \
-               "$STAGE/PhoneDiagnostic-v$VERSION.aab"
-          fi
 
           ls -la "$STAGE"
           echo "dir=$STAGE" >> "$GITHUB_OUTPUT"

@@ -105,16 +105,10 @@ Overall volume sizes work without this. Only the per-app breakdown needs it.
 |----------|----------|
 | `PhoneDiagnostic-debug` | Debug-signed APKs (full and offline) |
 | `PhoneDiagnostic-release-apk` | Release APKs (full and offline) |
-| `PhoneDiagnostic-release-aab` | Play-ready AABs |
 
-## Stores
+## Where to get it
 
-Packaging is ready; store accounts and listings are still manual.
-
-- **GitHub Releases** — the main channel: full and offline APKs, signed with the release key
-- **Google Play** — upload the release AAB; enroll in Play App Signing
-
-Full checklist: **[docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)**.
+**[GitHub Releases](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases)** only. The app is not on Google Play, F-Droid or any other store; an APK from anywhere else did not come from this project. Releasing: **[docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)**.
 
 ## Changelog
 
@@ -132,10 +126,9 @@ cd PhoneDiagnosticTool
 ./gradlew test
 ./gradlew assembleDebug
 ./gradlew assembleRelease   # R8 + shrink; signs if RELEASE_* env is set
-./gradlew bundleRelease     # AAB for Play
 ```
 
-CI runs tests, lint and the debug/release APK + AAB builds on every push and pull request.
+CI runs tests, lint and the debug/release APK builds on every push and pull request.
 
 ## Permissions
 
