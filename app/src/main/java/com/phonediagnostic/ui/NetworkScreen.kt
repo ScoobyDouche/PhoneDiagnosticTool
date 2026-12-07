@@ -73,6 +73,12 @@ fun NetworkScreen(
     // With "Hide network addresses" on, identifying values stay masked until
     // the eye is tapped, and are masked again each time the screen is opened.
     var revealed by remember { mutableStateOf(false) }
+    // Held here rather than in the list items, so scrolling a running test
+    // off screen does not cancel it.
+    val speedState = remember { SpeedTestState() }
+    val speedScope = rememberCoroutineScope()
+    val wifiState = remember { WifiSignalState() }
+    WifiSampler(wifiState)
     val masked = hideAddresses && !revealed
     fun shown(value: String) = if (masked) MASK else value
 
@@ -330,13 +336,13 @@ fun NetworkScreen(
 
             item(key = "speed") {
                 InfoCard(title = stringResource(R.string.network_section_speed)) {
-                    SpeedTestPanel()
+                    SpeedTestPanel(speedState, speedScope)
                 }
             }
 
             item(key = "wifi_signal") {
                 InfoCard(title = stringResource(R.string.network_section_wifi_signal)) {
-                    WifiSignalPanel()
+                    WifiSignalPanel(wifiState)
                 }
             }
 
@@ -510,18 +516,52 @@ fun NetworkScreen(
  * screen cancels a run in progress, which is what you want for something that
  * spends mobile data.
  */
+class SpeedTestState {
+    var running by mutableStateOf(false)
+    var progress by mutableStateOf<NetworkSpeedProgress?>(null)
+    var result by mutableStateOf<NetworkSpeedResult?>(null)
+    var error by mutableStateOf<String?>(null)
+    var confirmMetered by mutableStateOf(false)
+}
+
+class WifiSignalState {
+    var samples by mutableStateOf(listOf<Int>())
+    var running by mutableStateOf(false)
+}
+
+/**
+ * Samples Wi-Fi RSSI once a second while [state] is running. Lives at screen
+ * level, not inside a list item, so scrolling the card away does not stop it.
+ */
 @Composable
-private fun SpeedTestPanel() {
+private fun WifiSampler(state: WifiSignalState) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    LaunchedEffect(state.running) {
+        if (!state.running) return@LaunchedEffect
+        val wifi = context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+        while (isActive) {
+            @Suppress("DEPRECATION")
+            val rssi = runCatching { wifi?.connectionInfo?.rssi }.getOrNull()
+            // -127 / Integer.MIN_VALUE mean "not connected".
+            if (rssi != null && rssi > -127 && rssi < 0) {
+                state.samples = (state.samples + rssi).takeLast(WIFI_WINDOW)
+            }
+            delay(1000)
+        }
+    }
+}
+
+@Composable
+private fun SpeedTestPanel(state: SpeedTestState, scope: kotlinx.coroutines.CoroutineScope) {
+    val context = LocalContext.current
     val prefs = remember { AppPreferences(context) }
     val enabled = remember { prefs.speedTestEnabled }
     val server = remember { prefs.speedTestServer }
-    var running by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<NetworkSpeedProgress?>(null) }
-    var result by remember { mutableStateOf<NetworkSpeedResult?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var confirmMetered by remember { mutableStateOf(false) }
+    var running by state::running
+    var progress by state::progress
+    var result by state::result
+    var error by state::error
+    var confirmMetered by state::confirmMetered
 
     val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
     val metered = cm?.isActiveNetworkMetered ?: true
@@ -659,24 +699,9 @@ private fun SpeedTestPanel() {
  * location permission; the network name and BSSID are not read.
  */
 @Composable
-private fun WifiSignalPanel() {
-    val context = LocalContext.current
-    var samples by remember { mutableStateOf(listOf<Int>()) }
-    var running by remember { mutableStateOf(false) }
-
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        val wifi = context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
-        while (isActive) {
-            @Suppress("DEPRECATION")
-            val rssi = runCatching { wifi?.connectionInfo?.rssi }.getOrNull()
-            // -127 / Integer.MIN_VALUE mean "not connected".
-            if (rssi != null && rssi > -127 && rssi < 0) {
-                samples = (samples + rssi).takeLast(WIFI_WINDOW)
-            }
-            delay(1000)
-        }
-    }
+private fun WifiSignalPanel(state: WifiSignalState) {
+    val samples = state.samples
+    var running by state::running
 
     Column {
         HintLine(stringResource(R.string.network_wifi_signal_hint))

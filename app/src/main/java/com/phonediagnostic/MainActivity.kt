@@ -76,6 +76,7 @@ import com.phonediagnostic.data.ThemeMode
 import com.phonediagnostic.ui.AboutScreen
 import com.phonediagnostic.ui.BenchmarksScreen
 import com.phonediagnostic.ui.LockScreen
+import com.phonediagnostic.ui.QuickActions
 import com.phonediagnostic.ui.NetworkActivityScreen
 import com.phonediagnostic.data.AppPreferences
 import android.app.KeyguardManager
@@ -137,11 +138,10 @@ class MainActivity : ComponentActivity() {
 
     /** App lock: true while the user still has to unlock. Compose state, so the UI follows. */
     private var locked by mutableStateOf(false)
-    private var backgroundedAt = 0L
 
     private val unlockLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) locked = false
+            if (result.resultCode == RESULT_OK) unlock()
         }
 
     private fun appLockActive(): Boolean {
@@ -150,28 +150,30 @@ class MainActivity : ComponentActivity() {
         return getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
     }
 
+    private fun unlock() {
+        locked = false
+        unlockedInProcess = true
+    }
+
     override fun onStart() {
         super.onStart()
-        if (backgroundedAt > 0 && appLockActive() &&
-            SystemClock.elapsedRealtime() - backgroundedAt > LOCK_AFTER_MS
+        if (appLockActive() && lastStopAt > 0 &&
+            SystemClock.elapsedRealtime() - lastStopAt > LOCK_AFTER_MS
         ) {
             locked = true
+            unlockedInProcess = false
         }
     }
 
     override fun onStop() {
         super.onStop()
-        backgroundedAt = SystemClock.elapsedRealtime()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_LOCKED, locked)
+        // A rotation is not leaving the app.
+        if (!isChangingConfigurations) lastStopAt = SystemClock.elapsedRealtime()
     }
 
     private fun authenticate() {
         if (!appLockActive()) {
-            locked = false
+            unlock()
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -189,7 +191,7 @@ class MainActivity : ComponentActivity() {
                     override fun onAuthenticationSucceeded(
                         result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?
                     ) {
-                        locked = false
+                        unlock()
                     }
                 }
             )
@@ -198,7 +200,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             val intent = km?.createConfirmDeviceCredentialIntent(getString(R.string.lock_prompt_title), null)
             if (intent == null) {
-                locked = false
+                unlock()
             } else {
                 unlockLauncher.launch(intent)
             }
@@ -210,8 +212,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) clearSharedReports()
         applySecureFlag(viewModel.secureScreens.value)
-        if (savedInstanceState == null) locked = appLockActive()
-        else locked = savedInstanceState.getBoolean(STATE_LOCKED, false) && appLockActive()
+        // Per process, not per saved state: after the system kills the app in
+        // the background, a restored activity must ask again.
+        locked = appLockActive() && !unlockedInProcess
 
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -363,6 +366,14 @@ class MainActivity : ComponentActivity() {
                                                         onClearBaseline = { viewModel.clearBaseline() }
                                                     )
                                                 }
+                                            },
+                                            quickActions = {
+                                                QuickActions(
+                                                    onCheckup = { viewModel.openCheckup() },
+                                                    onSpeedTests = { viewModel.openBenchmarks() },
+                                                    onPrivacy = { viewModel.openPrivacy() },
+                                                    onNetwork = { viewModel.openNetwork() }
+                                                )
                                             }
                                         )
                                     }
@@ -994,7 +1005,9 @@ class MainActivity : ComponentActivity() {
     private companion object {
         /** Away longer than this and the app lock asks again. */
         const val LOCK_AFTER_MS = 30_000L
-        const val STATE_LOCKED = "app_locked"
+        /** Survive activity recreation within one process; reset when the process dies. */
+        var unlockedInProcess = false
+        var lastStopAt = 0L
         const val MIME_TEXT = "text/plain"
         const val MIME_JSON = "application/json"
         const val SHARE_DIR = "reports"

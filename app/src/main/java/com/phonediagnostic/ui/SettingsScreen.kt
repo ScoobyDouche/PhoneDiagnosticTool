@@ -2,6 +2,7 @@ package com.phonediagnostic.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -106,255 +108,228 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.settings_network_heading),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Box(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(
-                    if (BuildConfig.NETWORK_ENABLED) R.string.settings_network_intro else R.string.offline_build_network
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Box(modifier = Modifier.height(8.dp))
-            if (BuildConfig.NETWORK_ENABLED) {
-            SettingSwitch(
-                title = stringResource(R.string.settings_latency_title),
-                description = stringResource(R.string.settings_latency_description),
-                checked = networkProbeEnabled,
-                onCheckedChange = onNetworkProbeChange
-            )
-            if (networkProbeEnabled) {
-                Text(
-                    text = stringResource(R.string.settings_latency_target),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 8.dp)
+            SettingsSection(stringResource(R.string.settings_section_security)) {
+                AppLockSetting()
+                SettingSwitch(
+                    title = stringResource(R.string.settings_secure_title),
+                    description = stringResource(R.string.settings_secure_description),
+                    checked = secureScreens,
+                    onCheckedChange = onSecureScreensChange
                 )
-                LatencyTarget.entries.forEach { target ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = latencyTarget == target,
-                                onClick = { onLatencyTargetChange(target) },
-                                role = Role.RadioButton
+                SettingSwitch(
+                    title = stringResource(R.string.settings_hide_addresses_title),
+                    description = stringResource(R.string.settings_hide_addresses_description),
+                    checked = hideAddresses,
+                    onCheckedChange = onHideAddressesChange
+                )
+                SettingSwitch(
+                    title = stringResource(R.string.settings_redact_title),
+                    description = stringResource(R.string.settings_redact_description),
+                    checked = redactReports,
+                    onCheckedChange = onRedactReportsChange
+                )
+            }
+
+            SettingsSection(stringResource(R.string.settings_network_heading)) {
+                Text(
+                    text = stringResource(
+                        if (BuildConfig.NETWORK_ENABLED) R.string.settings_network_intro else R.string.offline_build_network
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (BuildConfig.NETWORK_ENABLED) {
+                    SettingSwitch(
+                        title = stringResource(R.string.settings_latency_title),
+                        description = stringResource(R.string.settings_latency_description),
+                        checked = networkProbeEnabled,
+                        onCheckedChange = onNetworkProbeChange
+                    )
+                    if (networkProbeEnabled) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.settings_latency_target),
+                                style = MaterialTheme.typography.labelLarge
                             )
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = latencyTarget == target,
-                            onClick = { onLatencyTargetChange(target) }
-                        )
-                        Text(
-                            text = stringResource(
-                                when (target) {
-                                    LatencyTarget.CLOUDFLARE -> R.string.latency_target_cloudflare
-                                    LatencyTarget.QUAD9 -> R.string.latency_target_quad9
-                                    LatencyTarget.GOOGLE -> R.string.latency_target_google
-                                    LatencyTarget.GATEWAY -> R.string.latency_target_gateway
+                            LatencyTarget.entries.forEach { target ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectable(
+                                            selected = latencyTarget == target,
+                                            onClick = { onLatencyTargetChange(target) },
+                                            role = Role.RadioButton
+                                        )
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = latencyTarget == target, onClick = null)
+                                    Text(
+                                        text = stringResource(
+                                            when (target) {
+                                                LatencyTarget.CLOUDFLARE -> R.string.latency_target_cloudflare
+                                                LatencyTarget.QUAD9 -> R.string.latency_target_quad9
+                                                LatencyTarget.GOOGLE -> R.string.latency_target_google
+                                                LatencyTarget.GATEWAY -> R.string.latency_target_gateway
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
                                 }
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(start = 8.dp)
+                            }
+                        }
+                    }
+                    SpeedTestSettings()
+                }
+                LinkRow(stringResource(R.string.settings_netlog_link), onOpenNetworkActivity)
+            }
+
+            SettingsSection(stringResource(R.string.settings_section_data)) {
+                SettingSwitch(
+                    title = stringResource(R.string.settings_history_title),
+                    description = stringResource(R.string.settings_history_description),
+                    checked = historyEnabled,
+                    onCheckedChange = onHistoryEnabledChange
+                )
+                DataSettings(
+                    onLogRetentionChange = onLogRetentionChange,
+                    onPermissionSnapshotChange = onPermissionSnapshotChange,
+                    onWipeAll = onWipeAll
+                )
+            }
+
+            SettingsSection(stringResource(R.string.settings_section_background)) {
+                SettingSwitch(
+                    title = stringResource(R.string.settings_monitor_title),
+                    description = stringResource(R.string.settings_monitor_description, DiagnosticLog.MAX_ENTRIES),
+                    checked = backgroundMonitorEnabled,
+                    onCheckedChange = onBackgroundMonitorChange
+                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.settings_tile_title),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_tile_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Box(modifier = Modifier.height(8.dp))
+                    // Android 13 can prompt to add the tile in one tap. Below that the
+                    // user has to go and find it, so say where it is rather than
+                    // offering a button that cannot work.
+                    if (onAddQuickTile != null) {
+                        OutlinedButton(onClick = onAddQuickTile) {
+                            Text(stringResource(R.string.settings_tile_add))
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.settings_tile_manual),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
-            Box(modifier = Modifier.height(12.dp))
-            SpeedTestSettings()
-            }
 
-            Box(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.settings_privacy_heading),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Box(modifier = Modifier.height(8.dp))
-            SettingSwitch(
-                title = stringResource(R.string.settings_redact_title),
-                description = stringResource(R.string.settings_redact_description),
-                checked = redactReports,
-                onCheckedChange = onRedactReportsChange
-            )
-            Box(modifier = Modifier.height(12.dp))
-            SettingSwitch(
-                title = stringResource(R.string.settings_secure_title),
-                description = stringResource(R.string.settings_secure_description),
-                checked = secureScreens,
-                onCheckedChange = onSecureScreensChange
-            )
-            Box(modifier = Modifier.height(12.dp))
-            SettingSwitch(
-                title = stringResource(R.string.settings_hide_addresses_title),
-                description = stringResource(R.string.settings_hide_addresses_description),
-                checked = hideAddresses,
-                onCheckedChange = onHideAddressesChange
-            )
-            Box(modifier = Modifier.height(12.dp))
-            SettingSwitch(
-                title = stringResource(R.string.settings_history_title),
-                description = stringResource(R.string.settings_history_description),
-                checked = historyEnabled,
-                onCheckedChange = onHistoryEnabledChange
-            )
-            Box(modifier = Modifier.height(12.dp))
-            ExtraPrivacySettings(
-                onOpenNetworkActivity = onOpenNetworkActivity,
-                onLogRetentionChange = onLogRetentionChange,
-                onPermissionSnapshotChange = onPermissionSnapshotChange,
-                onWipeAll = onWipeAll
-            )
-
-            Box(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.settings_background_heading),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Box(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_monitor_title),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.settings_monitor_description,
-                            DiagnosticLog.MAX_ENTRIES
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            SettingsSection(stringResource(R.string.settings_appearance_heading)) {
+                Column {
+                    ThemeMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = themeMode == mode,
+                                    onClick = { onThemeModeChange(mode) },
+                                    role = Role.RadioButton
+                                )
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = themeMode == mode, onClick = null)
+                            Text(
+                                text = stringResource(
+                                    when (mode) {
+                                        ThemeMode.SYSTEM -> R.string.theme_system
+                                        ThemeMode.LIGHT -> R.string.theme_light
+                                        ThemeMode.DARK -> R.string.theme_dark
+                                    }
+                                ),
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
                 }
-                Switch(
-                    checked = backgroundMonitorEnabled,
-                    onCheckedChange = onBackgroundMonitorChange
-                )
             }
 
-            Box(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.settings_tile_heading),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Box(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.settings_tile_title),
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                text = stringResource(R.string.settings_tile_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Box(modifier = Modifier.height(8.dp))
-            // Android 13 can prompt to add the tile in one tap. Below that the
-            // user has to go and find it, so say where it is rather than
-            // offering a button that cannot work.
-            if (onAddQuickTile != null) {
-                Button(onClick = onAddQuickTile) {
-                    Text(stringResource(R.string.settings_tile_add))
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.settings_tile_manual),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Box(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.settings_tools_link),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenTools)
-                    .padding(vertical = 12.dp)
-            )
-
-            Box(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-
-            ElevatedAccessSection(
-                status = elevatedStatus,
-                onAccessTierChange = onAccessTierChange,
-                onRequestShizuku = onRequestShizuku,
-                onRefreshElevated = onRefreshElevated
-            )
-
-            Box(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.settings_appearance_heading),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Box(modifier = Modifier.height(8.dp))
-            ThemeMode.entries.forEach { mode ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            role = Role.RadioButton
-                        )
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = themeMode == mode,
-                        onClick = { onThemeModeChange(mode) }
-                    )
-                    Text(
-                        text = stringResource(
-                            when (mode) {
-                                ThemeMode.SYSTEM -> R.string.theme_system
-                                ThemeMode.LIGHT -> R.string.theme_light
-                                ThemeMode.DARK -> R.string.theme_dark
-                            }
-                        ),
-                        modifier = Modifier.padding(start = 8.dp)
+            SettingsSection(stringResource(R.string.settings_elevated_heading)) {
+                Column {
+                    ElevatedAccessSection(
+                        status = elevatedStatus,
+                        onAccessTierChange = onAccessTierChange,
+                        onRequestShizuku = onRequestShizuku,
+                        onRefreshElevated = onRefreshElevated
                     )
                 }
             }
 
-            Box(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Box(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.settings_about_link),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenAbout)
-                    .padding(vertical = 12.dp)
-            )
+            SettingsSection(stringResource(R.string.settings_section_more)) {
+                LinkRow(stringResource(R.string.settings_tools_link), onOpenTools)
+                LinkRow(stringResource(R.string.settings_about_link), onOpenAbout)
+            }
         }
+    }
+}
+
+/** A titled card holding one group of settings. */
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+        )
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) { content() }
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(text: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -388,10 +363,6 @@ private fun ElevatedAccessSection(
     onRequestShizuku: () -> Unit,
     onRefreshElevated: () -> Unit
 ) {
-    Text(
-        text = stringResource(R.string.settings_elevated_heading),
-        style = MaterialTheme.typography.titleMedium
-    )
     Box(modifier = Modifier.height(4.dp))
     Text(
         text = stringResource(R.string.settings_elevated_intro),
@@ -542,45 +513,51 @@ private fun SpeedTestSettings() {
     }
 }
 
+/** App lock switch; refuses to turn on without a screen lock to check against. */
 @Composable
-private fun ExtraPrivacySettings(
-    onOpenNetworkActivity: () -> Unit,
+private fun AppLockSetting() {
+    val context = LocalContext.current
+    val prefs = remember { AppPreferences(context) }
+    var appLock by remember { mutableStateOf(prefs.appLock) }
+    var lockError by remember { mutableStateOf(false) }
+    Column {
+        SettingSwitch(
+            title = stringResource(R.string.settings_lock_title),
+            description = stringResource(R.string.settings_lock_description),
+            checked = appLock,
+            onCheckedChange = { on ->
+                val secure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+                if (on && !secure) {
+                    lockError = true
+                } else {
+                    lockError = false
+                    appLock = on
+                    prefs.appLock = on
+                }
+            }
+        )
+        if (lockError) {
+            Text(
+                text = stringResource(R.string.settings_lock_no_screen_lock),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun DataSettings(
     onLogRetentionChange: (Int) -> Unit,
     onPermissionSnapshotChange: (Boolean) -> Unit,
     onWipeAll: () -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { AppPreferences(context) }
-    var appLock by remember { mutableStateOf(prefs.appLock) }
-    var lockError by remember { mutableStateOf(false) }
     var retention by remember { mutableStateOf(prefs.logRetentionDays) }
     var snapshot by remember { mutableStateOf(prefs.permissionSnapshot) }
     var confirmWipe by remember { mutableStateOf(false) }
 
-    SettingSwitch(
-        title = stringResource(R.string.settings_lock_title),
-        description = stringResource(R.string.settings_lock_description),
-        checked = appLock,
-        onCheckedChange = { on ->
-            val secure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
-            if (on && !secure) {
-                lockError = true
-            } else {
-                lockError = false
-                appLock = on
-                prefs.appLock = on
-            }
-        }
-    )
-    if (lockError) {
-        Text(
-            text = stringResource(R.string.settings_lock_no_screen_lock),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
-        )
-    }
-
-    Box(modifier = Modifier.height(12.dp))
     SettingSwitch(
         title = stringResource(R.string.settings_snapshot_title),
         description = stringResource(R.string.settings_snapshot_description),
@@ -591,49 +568,40 @@ private fun ExtraPrivacySettings(
         }
     )
 
-    Box(modifier = Modifier.height(12.dp))
-    Text(text = stringResource(R.string.settings_retention_title), style = MaterialTheme.typography.bodyLarge)
-    Text(
-        text = stringResource(R.string.settings_retention_description),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    AppPreferences.LOG_RETENTION_CHOICES.forEach { days ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
-                    selected = retention == days,
-                    onClick = {
-                        retention = days
-                        onLogRetentionChange(days)
-                    },
-                    role = Role.RadioButton
-                )
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(selected = retention == days, onClick = null)
-            Text(
-                text = stringResource(R.string.settings_retention_days, days),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+    Column {
+        Text(text = stringResource(R.string.settings_retention_title), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(R.string.settings_retention_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            AppPreferences.LOG_RETENTION_CHOICES.forEach { days ->
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .selectable(
+                            selected = retention == days,
+                            onClick = {
+                                retention = days
+                                onLogRetentionChange(days)
+                            },
+                            role = Role.RadioButton
+                        )
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = retention == days, onClick = null)
+                    Text(
+                        text = stringResource(R.string.settings_retention_days, days),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+            }
         }
     }
 
-    Box(modifier = Modifier.height(12.dp))
-    Text(
-        text = stringResource(R.string.settings_netlog_link),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenNetworkActivity)
-            .padding(vertical = 8.dp)
-    )
-
-    Box(modifier = Modifier.height(8.dp))
     OutlinedButton(onClick = { confirmWipe = true }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.settings_wipe_button), color = MaterialTheme.colorScheme.error)
     }

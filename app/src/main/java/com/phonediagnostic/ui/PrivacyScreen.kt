@@ -80,6 +80,9 @@ fun PrivacyScreen(
     var showSystem by rememberSaveable { mutableStateOf(false) }
     // Collapsed by default so the screen opens as a short summary.
     var expanded by rememberSaveable { mutableStateOf(setOf<String>()) }
+    // Outside the list so scrolling away does not cancel a scan or lose results.
+    val trackerState = remember { TrackerScanState() }
+    val trackerScope = rememberCoroutineScope()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -129,7 +132,7 @@ fun PrivacyScreen(
 
             item { SummaryCard(audit) }
             item(key = "changes") { PermissionChangesCard(audit, onOpenAppInfo) }
-            item(key = "trackers") { TrackerScanCard(onOpenAppInfo) }
+            item(key = "trackers") { TrackerScanCard(trackerState, trackerScope, onOpenAppInfo) }
 
             if (audit.posture.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.privacy_device_heading)) }
@@ -568,14 +571,18 @@ private fun ownPermissionPurpose(name: String): Int = when (name.substringAfterL
 private fun PermissionChangesCard(audit: PrivacyAudit, onOpenAppInfo: (String) -> Unit) {
     val context = LocalContext.current
     val enabled = remember { AppPreferences(context).permissionSnapshot }
+    val scope = rememberCoroutineScope()
     var diff by remember { mutableStateOf<PermissionSnapshot.Diff?>(null) }
     var first by remember { mutableStateOf(false) }
 
+    // Compares against the saved list without replacing it, so changes stay
+    // listed until the user marks them as reviewed. Only the very first audit
+    // is saved automatically, to have something to compare with.
     LaunchedEffect(audit, enabled) {
         if (!enabled) return@LaunchedEffect
         val result = withContext(Dispatchers.IO) {
             val previous = PermissionSnapshot.load(context)
-            PermissionSnapshot.save(context, audit.apps)
+            if (previous == null) PermissionSnapshot.save(context, audit.apps)
             previous?.let { (map, taken) -> PermissionSnapshot.diff(map, audit.apps, taken) }
         }
         first = result == null
@@ -630,6 +637,18 @@ private fun PermissionChangesCard(audit: PrivacyAudit, onOpenAppInfo: (String) -
                         Spacer(Modifier.height(8.dp))
                         HintText(stringResource(R.string.privacy_changes_removed, d.removedApps.size))
                     }
+                    if (d.changes.isNotEmpty() || d.removedApps.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { PermissionSnapshot.save(context, audit.apps) }
+                                    diff = PermissionSnapshot.Diff(emptyList(), emptyList(), System.currentTimeMillis())
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.privacy_changes_reviewed)) }
+                    }
                 }
             }
         }
@@ -637,13 +656,22 @@ private fun PermissionChangesCard(audit: PrivacyAudit, onOpenAppInfo: (String) -
 }
 
 /** On-device scan of user-installed apps for known ad and analytics SDKs. */
+class TrackerScanState {
+    var results by mutableStateOf<List<TrackerScan.AppTrackers>?>(null)
+    var scanning by mutableStateOf(false)
+    var showAll by mutableStateOf(false)
+}
+
 @Composable
-private fun TrackerScanCard(onOpenAppInfo: (String) -> Unit) {
+private fun TrackerScanCard(
+    state: TrackerScanState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onOpenAppInfo: (String) -> Unit
+) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var results by remember { mutableStateOf<List<TrackerScan.AppTrackers>?>(null) }
-    var scanning by remember { mutableStateOf(false) }
-    var showAll by remember { mutableStateOf(false) }
+    var results by state::results
+    var scanning by state::scanning
+    var showAll by state::showAll
 
     InfoCard(title = stringResource(R.string.trackers_title)) {
         Column {

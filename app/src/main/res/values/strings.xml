@@ -1010,9 +1010,9 @@
     <string name="offline_build_network">This is the offline build: it has no internet permission and cannot connect to anything.</string>
     <string name="privacy_changes_title">Changes since last audit</string>
     <string name="privacy_changes_off">Turn on “Remember app permissions” in Settings to see which apps gained access since the last audit.</string>
-    <string name="privacy_changes_first">First audit saved. Changes will show here next time.</string>
+    <string name="privacy_changes_first">Current permissions saved. Apps that gain access from now on will show here.</string>
     <string name="privacy_changes_loading">Comparing…</string>
-    <string name="privacy_changes_since">Compared with the audit %1$s.</string>
+    <string name="privacy_changes_since">Compared with the list you last reviewed (%1$s).</string>
     <string name="privacy_changes_none">No changes.</string>
     <string name="privacy_changes_new">new</string>
     <string name="privacy_changes_gained">Gained: %1$s</string>
@@ -1048,4 +1048,13 @@
     <string name="settings_wipe_confirm">Delete</string>
     <string name="settings_wipe_done">All stored data deleted</string>
     <string name="tools_open_benchmarks">Speed tests: CPU, memory, storage, charging</string>
+    <string name="settings_section_security">Privacy and security</string>
+    <string name="settings_section_data">Data on this phone</string>
+    <string name="settings_section_background">Background and shortcuts</string>
+    <string name="settings_section_more">More</string>
+    <string name="privacy_changes_reviewed">Mark as reviewed</string>
+    <string name="quick_checkup">Phone checkup</string>
+    <string name="quick_speed">Speed tests</string>
+    <string name="quick_privacy">Privacy audit</string>
+    <string name="quick_network">Network</string>
 </resources>

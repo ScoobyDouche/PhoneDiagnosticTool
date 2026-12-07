@@ -8,6 +8,25 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-07
+
+Installs over 1.5.0 in place. One new permission (`USE_BIOMETRIC`, for the
+optional app lock; no prompt). Your existing settings are kept: the new
+private defaults apply to settings you never changed.
+
+### Changed — easier to find things
+- Overview has quick buttons for Phone checkup, Speed tests, Privacy audit
+  and Network.
+- Settings are grouped into cards: Privacy and security, Network, Data on
+  this phone, Background and shortcuts, Appearance, Elevated access.
+
+### Fixed
+- The internet speed test and Wi-Fi signal chart no longer stop when their
+  card is scrolled off screen; the tracker scan keeps its results the same way.
+- App lock now asks again after Android has closed the app in the background.
+- Permission changes stay listed until you tap "Mark as reviewed", instead
+  of disappearing on the next refresh.
+
 ### Changed — private by default
 - The latency check is now **off** by default and targets **your router**
   by default. Existing installs keep whatever they had chosen.

@@ -62,7 +62,8 @@ fun DashboardScreen(
     onOpenStorageDetail: () -> Unit,
     onOpenNetwork: () -> Unit,
     onOpenHistory: () -> Unit,
-    healthSlot: @Composable () -> Unit = {}
+    healthSlot: @Composable () -> Unit = {},
+    quickActions: @Composable () -> Unit = {}
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -140,7 +141,8 @@ fun DashboardScreen(
                         onOpenStorageDetail = onOpenStorageDetail,
                         onOpenNetwork = onOpenNetwork,
                         onOpenHistory = onOpenHistory,
-                        healthSlot = healthSlot
+                        healthSlot = healthSlot,
+                        quickActions = quickActions
                     )
                 }
             }
@@ -157,7 +159,8 @@ private fun ReportList(
     onOpenStorageDetail: () -> Unit,
     onOpenNetwork: () -> Unit,
     onOpenHistory: () -> Unit,
-    healthSlot: @Composable () -> Unit
+    healthSlot: @Composable () -> Unit,
+    quickActions: @Composable () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -169,6 +172,8 @@ private fun ReportList(
         item(key = "health") {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { healthSlot() }
         }
+
+        item(key = "quick_actions") { quickActions() }
 
         item(key = "device") {
             InfoCard(title = stringResource(R.string.section_device)) {
