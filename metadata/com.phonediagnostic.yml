@@ -42,8 +42,9 @@ Description: |-
     Phone Diagnostic Tool shows CPU, GPU, battery, RAM, storage, display,
     sensors, cameras, and optional network latency — entirely on the device.
 
-    No accounts, no analytics SDKs, and no cloud upload of reports. The only
-    network use is an optional TCP latency probe (disabled in Settings).
+    No accounts, no analytics SDKs, and no cloud upload of reports. The app
+    opens no network connections unless you turn on the optional latency
+    check or internet speed test, and lists every connection it makes.
 
     Features include live sensor streaming, battery and thermal history,
     a background monitor with a capped rotating log, CPU load test, and

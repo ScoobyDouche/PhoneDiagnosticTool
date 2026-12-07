@@ -1,6 +1,6 @@
 # Privacy Policy — Phone Diagnostic Tool
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-12-07
 
 Phone Diagnostic Tool is designed to be privacy-first.
 
@@ -8,7 +8,8 @@ Phone Diagnostic Tool is designed to be privacy-first.
 
 - All device diagnostics run **on your device**.
 - There are **no accounts**, **no analytics SDKs**, and **no crash-reporting SDKs** in the app.
-- The only network use is an **optional** latency check and an **on-demand** speed test.
+- The app makes **no network connections by default**. The latency check and the speed test are both off until you turn them on.
+- An **offline build** has no internet permission at all.
 
 ## Data we collect
 
@@ -67,11 +68,15 @@ on that screen until you tap to reveal them. The Wi‑Fi network name is only vi
 you have granted a location permission to this app — it does not request one, so
 it normally shows as hidden.
 
-When **Network latency check** is enabled (default on, can be turned off in Settings), the app measures how long a TCP connection takes to open to port 53 of the target you pick in Settings: Cloudflare `1.1.1.1` (default), Quad9 `9.9.9.9`, Google `8.8.8.8`, or **your router only**, which keeps the check on your local network. Only the connection is opened; no DNS query or other data is sent, and no diagnostic report is uploaded.
+When **Network latency check** is enabled (off by default), the app measures how long a TCP connection takes to open to port 53 of the target you pick in Settings: **your router only** (default), which keeps the check on your local network, or Cloudflare `1.1.1.1`, Quad9 `9.9.9.9` or Google `8.8.8.8`. Only the connection is opened; no DNS query or other data is sent, and no diagnostic report is uploaded.
 
-The **Internet speed** card on the Network screen runs only when you tap it. It downloads and uploads filler bytes to and from Cloudflare's public speed-test service (`speed.cloudflare.com`) for about 8 seconds each way. The requests carry a generic user agent and nothing about the phone; Cloudflare sees your public IP address, as with any connection. Data use is capped (about 260 MB on Wi‑Fi, 35 MB on a metered connection, where the app asks first). Results are shown on screen only: they are not saved, logged or put in reports.
+The **Internet speed** test has its own switch in Settings (off by default) and then runs only when you tap it. It downloads and uploads filler bytes to and from Cloudflare's public speed-test service (`speed.cloudflare.com`), or a self-hosted server you enter, for about 8 seconds each way. To measure bufferbloat it also times a few TCP connections to the same server; nothing is sent on those. The requests carry a generic user agent and nothing about the phone; Cloudflare sees your public IP address, as with any connection. Data use is capped (about 260 MB on Wi‑Fi, 35 MB on a metered connection, where the app asks first). Results are shown on screen only: they are not saved, logged or put in reports.
 
-When the latency check is disabled, the app does not open network connections for diagnostics — including the repeat-probe button and the speed test on the Network screen, which are unavailable while it is off.
+When the latency check is disabled, the app does not open network connections for diagnostics — including the repeat-probe button on the Network screen, which is unavailable while it is off.
+
+**Network activity** (More → Network activity) lists every connection the app has opened: time, purpose, host and bytes. The list is kept in memory only and is gone when the app closes.
+
+The **offline build** (`…-offline.apk`) is the same app without the `INTERNET` permission, so Android refuses any connection it tries to open.
 
 ## Elevated access (optional, off by default)
 
@@ -96,16 +101,37 @@ access is used, requested, or bound while the feature is set to Off.
 
 ## On-device storage
 
-Two files are kept in the app's private internal storage:
+Kept in the app's private internal storage:
 
-- a **rotating diagnostic log**, capped at 5000 lines (~0.5–1 MB when full)
+- a **rotating diagnostic log**, capped at 5000 lines and by default 7 days (1, 7 or 30 in Settings)
 - a **metric history** of battery, temperature and RAM samples, capped at 24 hours
+- only if you turn on **Remember app permissions**: the list of which apps held which sensitive access at the last Privacy audit (deleted when you turn it off)
+- small settings-style values: the health baseline, the measured battery capacity and flash wear readings when they change
 
-Both can be cleared from inside the app, and both are removed when the app is
+The log, history and permission list are **encrypted** with AES-256-GCM. The
+key is random, and stored only wrapped by a key kept in the Android Keystore
+(hardware-backed where the phone supports it), which never leaves it.
+
+**Delete all stored data** in Settings removes all of it at once, along with any
+exported report still in the cache. Everything is removed when the app is
 uninstalled. Turning off **Keep history** in Settings deletes the metric
 history and stops samples being stored. The app sets `allowBackup="false"` and excludes all of its data
 from cloud backup and device-to-device transfer, so neither file leaves the
 phone through Android's backup system.
+
+## On-demand checks that read other apps
+
+- **Tracker scan** (Privacy screen) reads the component and metadata names your
+  installed apps declare and matches them against a list of ad and analytics
+  SDKs built into the app. Nothing is downloaded or sent, and results are not stored.
+- **Most used apps** (Battery screen) reads screen time per app for the last
+  24 hours through Usage Access, only when you tap, and shows it on screen only.
+
+## App lock
+
+With **App lock** on, the app asks for your fingerprint, face or screen lock
+when it opens and after 30 seconds in the background. It uses the system's own
+prompt; the app never sees your biometrics or PIN.
 
 ## Sharing and export
 
@@ -131,7 +157,7 @@ then it cannot tell whether the report is still there; rather than risk wiping
 something you copied since, it clears the report the next time you return to
 the app.
 
-An optional **Block screenshots** setting stops screenshots and screen
+**Block screenshots** (on by default) stops screenshots and screen
 recording of the app and hides its preview in Recents.
 
 ## Children
