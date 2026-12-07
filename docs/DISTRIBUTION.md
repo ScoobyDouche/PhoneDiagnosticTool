@@ -9,7 +9,7 @@ This document covers what the repo already supports for **stores**, and what onl
 | Artifact | When | Use |
 |----------|------|-----|
 | `PhoneDiagnostic-debug` | Always | Sideload / continuous testing (fixed CI debug key) |
-| `PhoneDiagnostic-release-apk` | Always (signed only if secrets set) | Alt stores, direct download, F-Droid-style sideload |
+| `PhoneDiagnostic-release-apk` | Always (signed only if secrets set) | Alt stores, direct download |
 | `PhoneDiagnostic-release-aab` | Always (signed only if secrets set) | **Google Play** upload |
 
 ## Cutting a GitHub release
@@ -144,19 +144,7 @@ Be ready to explain each permission the same way the README table does. `PACKAGE
 
 `targetSdk = 35` today. Watch Play’s yearly floor (API 36 called out for late 2026 in public guidance) and bump before submission if required.
 
-## 4. F-Droid
-
-Best fit for a MIT, no-telemetry diagnostics app.
-
-1. Draft metadata lives at [`metadata/com.phonediagnostic.yml`](../metadata/com.phonediagnostic.yml).
-2. Prefer F-Droid building from **tagged git commits** (reproducible / auditable) rather than shipping a prebuilt APK only.
-3. Process overview: [Inclusion How-To](https://f-droid.org/docs/Inclusion_How-To/)
-4. You will typically open a merge request against [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the metadata file.
-5. Screenshots: reuse `docs/screenshots/`.
-
-Until inclusion is accepted, keep shipping APKs on GitHub Releases.
-
-## 5. Other stores
+## 4. Other stores
 
 | Store | Artifact | Notes |
 |-------|----------|--------|
@@ -171,5 +159,5 @@ Until inclusion is accepted, keep shipping APKs on GitHub Releases.
 - [ ] VersionCode / versionName bumped for the store release if needed
 - [ ] Privacy policy URL works without login
 - [ ] Screenshots meet store size rules (Play: phone screenshots, feature graphic)
-- [ ] Decide: stay on GitHub-only until F-Droid lands, or go Play + GitHub in parallel
+- [ ] Decide: stay on GitHub-only, or go Play + GitHub in parallel
 - [ ] Changelog entry notes signing identity if cutting over from debug CI builds
