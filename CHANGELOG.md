@@ -8,6 +8,14 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+### Added
+- Network: internet speed test (download and upload, 4 parallel streams,
+  warm-up excluded) against speed.cloudflare.com. Runs only on tap, only
+  while the network check is enabled, capped at 260 MB (35 MB and a
+  confirmation on metered connections), shows data used, never saved or
+  reported.
+- Tools: memory (RAM) copy-bandwidth test.
+
 ## [1.5.0] — 2026-11-21
 
 ### Added

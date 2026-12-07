@@ -65,6 +65,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.phonediagnostic.R
 import com.phonediagnostic.data.StorageSpeedResult
 import com.phonediagnostic.data.StorageSpeedTester
+import com.phonediagnostic.data.RamSpeedTester
 import com.phonediagnostic.data.DiagnosticLog
 import com.phonediagnostic.data.LoadTestProgress
 import com.phonediagnostic.data.LoadTestResult
@@ -94,6 +95,8 @@ fun ToolsScreen(
     var storageTesting by remember { mutableStateOf(false) }
     var storageResult by remember { mutableStateOf<StorageSpeedResult?>(null) }
     var storageError by remember { mutableStateOf<String?>(null) }
+    var ramTesting by remember { mutableStateOf(false) }
+    var ramResult by remember { mutableStateOf<RamSpeedTester.Result?>(null) }
     val scope = rememberCoroutineScope()
     var showDisplayTest by remember { mutableStateOf(false) }
     var displayColorIndex by remember { mutableIntStateOf(0) }
@@ -402,6 +405,51 @@ fun ToolsScreen(
                                 text = msg,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        Box(modifier = Modifier.height(12.dp))
+                        HorizontalDivider()
+                        Box(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.tools_ram_title),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Box(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.tools_ram_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Box(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                ramResult = null
+                                ramTesting = true
+                                scope.launch {
+                                    try {
+                                        ramResult = RamSpeedTester.run()
+                                    } catch (_: OutOfMemoryError) {
+                                        ramResult = null
+                                    } finally {
+                                        ramTesting = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !loadTesting && !ramTesting && !storageTesting
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (ramTesting) R.string.tools_storage_running
+                                    else R.string.tools_ram_run
+                                )
+                            )
+                        }
+                        ramResult?.let { r ->
+                            Box(modifier = Modifier.height(8.dp))
+                            MetricRow(
+                                stringResource(R.string.tools_ram_copy),
+                                stringResource(R.string.tools_ram_gbps, r.copyGBps)
                             )
                         }
                         Box(modifier = Modifier.height(12.dp))

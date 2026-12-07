@@ -31,7 +31,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **Media codecs** — every video and audio format, hardware vs software playback and recording, max resolution and frame rate
 - **Thermals** — every zone with readable names, Android's thermal status and throttling headroom
 - **System activity** — awake vs deep-sleep time since boot, last wake reason, top wakeup sources
-- **Network** — IPs, DNS / private DNS, Wi-Fi standard (4 to 7, 6E) / band / signal, cellular generation (2G to 5G) and signal, latency probe with burst stats, IPv6 / captive-portal / Private DNS checks
+- **Network** — IPs, DNS / private DNS, Wi-Fi standard (4 to 7, 6E) / band / signal, cellular generation (2G to 5G) and signal, latency probe with burst stats, internet speed test (download / upload, data-capped, smaller cap on metered connections), IPv6 / captive-portal / Private DNS checks
 - **Security** — verified boot, bootloader lock, encryption, SELinux, patch age, StrongBox / hardware keystore
 - **Connectivity** — NFC / Bluetooth state, connected audio devices
 
@@ -54,7 +54,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **Home-screen widget** — battery level and temperature, charging state and RAM in use
 - **History** — battery, temperature and RAM trends from up to 24 h of on-device samples
 - **Load test** — 1 / 5 / 10 min CPU load with k-ops/s score and throttling detection (sustained % of peak)
-- Vibration check, storage speed test, background monitor with a rotating log (5000 lines)
+- Vibration check, storage speed test, memory (RAM) speed test, background monitor with a rotating log (5000 lines)
 - **Reports** — share as text / JSON / file, save, or copy
 - **Elevated access** (optional, off by default) — Shizuku or root for fuel-gauge health, per-core clocks, flash wear, wakeup sources and the system process list
 - Theme: system / light / dark; fully externalised strings
@@ -63,7 +63,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 
 See **[PRIVACY.md](PRIVACY.md)**.
 
-Short version: everything stays on the device. The only network use is an optional latency check you can point at your own router or switch off in Settings. The app asks for no camera, microphone, location, contacts or phone permissions.
+Short version: everything stays on the device. The only network use is an optional latency check you can point at your own router, and an internet speed test that runs only when you tap it. Both switch off with one setting. The app asks for no camera, microphone, location, contacts or phone permissions.
 
 ## Download
 
@@ -123,7 +123,7 @@ CI runs tests, lint and the debug/release APK + AAB builds on every push and pul
 
 | Permission | Why |
 |------------|-----|
-| `INTERNET` | Optional latency measurement only |
+| `INTERNET` | Optional latency check and on-demand speed test only |
 | `ACCESS_NETWORK_STATE` | Detect connection type; DNS and link details |
 | `ACCESS_WIFI_STATE` | Wi-Fi link speed, band, signal |
 | `VIBRATE` | Vibration hardware check under Tools |

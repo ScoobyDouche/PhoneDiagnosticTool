@@ -30,7 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,10 @@ import com.phonediagnostic.data.Ipv6Status
 import com.phonediagnostic.data.LatencyStats
 import com.phonediagnostic.data.NetworkDetail
 import com.phonediagnostic.data.NetworkInfo
+import com.phonediagnostic.data.NetworkSpeedProgress
+import com.phonediagnostic.data.NetworkSpeedResult
+import com.phonediagnostic.data.NetworkSpeedTester
+import kotlinx.coroutines.launch
 import com.phonediagnostic.ui.components.InfoCard
 import com.phonediagnostic.ui.components.InfoRow
 
@@ -316,6 +322,12 @@ fun NetworkScreen(
                 }
             }
 
+            item(key = "speed") {
+                InfoCard(title = stringResource(R.string.network_section_speed)) {
+                    SpeedTestPanel(probeEnabled = probeEnabled)
+                }
+            }
+
             if (detail != null) {
                 item(key = "dns") {
                     InfoCard(title = stringResource(R.string.network_section_dns)) {
@@ -477,6 +489,130 @@ fun NetworkScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Download / upload test. State lives here, not in the ViewModel: leaving the
+ * screen cancels a run in progress, which is what you want for something that
+ * spends mobile data.
+ */
+@Composable
+private fun SpeedTestPanel(probeEnabled: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<NetworkSpeedProgress?>(null) }
+    var result by remember { mutableStateOf<NetworkSpeedResult?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmMetered by remember { mutableStateOf(false) }
+
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+    val metered = cm?.isActiveNetworkMetered ?: true
+    val (downMb, upMb) = NetworkSpeedTester.budgetsMb(metered)
+
+    fun start() {
+        error = null
+        result = null
+        progress = null
+        running = true
+        scope.launch {
+            try {
+                result = NetworkSpeedTester.run(metered) { progress = it }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = context.getString(
+                    R.string.network_speed_failed, e.message ?: e.javaClass.simpleName
+                )
+            } finally {
+                running = false
+                progress = null
+            }
+        }
+    }
+
+    Column {
+        if (!probeEnabled) {
+            Text(
+                text = stringResource(R.string.network_speed_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            return@Column
+        }
+        Text(
+            text = stringResource(
+                if (metered) R.string.network_speed_body_metered else R.string.network_speed_body,
+                NetworkSpeedTester.SERVER, downMb + upMb
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        progress?.let { p ->
+            Spacer(modifier = Modifier.height(8.dp))
+            InfoRow(
+                stringResource(
+                    if (p.phase == NetworkSpeedProgress.Phase.DOWNLOAD) R.string.network_speed_download
+                    else R.string.network_speed_upload
+                ),
+                stringResource(R.string.network_speed_mbps, p.currentMbps)
+            )
+        }
+        result?.let { r ->
+            Spacer(modifier = Modifier.height(8.dp))
+            InfoRow(
+                stringResource(R.string.network_speed_download),
+                r.downloadMbps?.let { stringResource(R.string.network_speed_mbps, it) } ?: "—"
+            )
+            InfoRow(
+                stringResource(R.string.network_speed_upload),
+                r.uploadMbps?.let { stringResource(R.string.network_speed_mbps, it) } ?: "—"
+            )
+            InfoRow(
+                stringResource(R.string.network_speed_data_used),
+                stringResource(R.string.network_speed_mb, r.dataUsedMb)
+            )
+        }
+        error?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        if (confirmMetered && !running) {
+            Text(
+                text = stringResource(R.string.network_speed_confirm_metered, downMb + upMb),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+        Button(
+            onClick = {
+                if (metered && !confirmMetered) {
+                    confirmMetered = true
+                } else {
+                    confirmMetered = false
+                    start()
+                }
+            },
+            enabled = !running,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                stringResource(
+                    when {
+                        running -> R.string.network_measuring
+                        confirmMetered -> R.string.network_speed_run_anyway
+                        else -> R.string.network_speed_run
+                    }
+                )
+            )
         }
     }
 }

@@ -8,7 +8,7 @@ Phone Diagnostic Tool is designed to be privacy-first.
 
 - All device diagnostics run **on your device**.
 - There are **no accounts**, **no analytics SDKs**, and **no crash-reporting SDKs** in the app.
-- The only network use is an **optional** latency check.
+- The only network use is an **optional** latency check and an **on-demand** speed test.
 
 ## Data we collect
 
@@ -48,7 +48,7 @@ That information stays on your phone unless **you** choose to share or export a 
 
 Permissions:
 
-- `INTERNET` — used only for the optional latency probe
+- `INTERNET` — used only for the optional latency probe and the on-demand speed test
 - `ACCESS_NETWORK_STATE` — used to detect connection type (Wi‑Fi, cellular, etc.), plus DNS servers and IP addresses shown on the Network screen
 - `ACCESS_WIFI_STATE` — used to read the current Wi‑Fi link speed, band and signal strength on the Network screen
 - `QUERY_ALL_PACKAGES` — used to list installed apps so the storage screen can show which ones are using space, and so the Privacy audit can show which apps hold sensitive permissions
@@ -69,7 +69,9 @@ it normally shows as hidden.
 
 When **Network latency check** is enabled (default on, can be turned off in Settings), the app measures how long a TCP connection takes to open to port 53 of the target you pick in Settings: Cloudflare `1.1.1.1` (default), Quad9 `9.9.9.9`, Google `8.8.8.8`, or **your router only**, which keeps the check on your local network. Only the connection is opened; no DNS query or other data is sent, and no diagnostic report is uploaded.
 
-When the latency check is disabled, the app does not open network connections for diagnostics — including the repeat-probe button on the Network screen, which is unavailable while it is off.
+The **Internet speed** card on the Network screen runs only when you tap it. It downloads and uploads filler bytes to and from Cloudflare's public speed-test service (`speed.cloudflare.com`) for about 8 seconds each way. The requests carry a generic user agent and nothing about the phone; Cloudflare sees your public IP address, as with any connection. Data use is capped (about 260 MB on Wi‑Fi, 35 MB on a metered connection, where the app asks first). Results are shown on screen only: they are not saved, logged or put in reports.
+
+When the latency check is disabled, the app does not open network connections for diagnostics — including the repeat-probe button and the speed test on the Network screen, which are unavailable while it is off.
 
 ## Elevated access (optional, off by default)
 
