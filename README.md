@@ -103,16 +103,16 @@ Overall volume sizes work without this. Only the per-app breakdown needs it.
 
 | Artifact | Contents |
 |----------|----------|
-| `PhoneDiagnostic-debug` | Debug-signed APK |
-| `PhoneDiagnostic-release-apk` | Release APK |
-| `PhoneDiagnostic-release-aab` | Play-ready AAB |
+| `PhoneDiagnostic-debug` | Debug-signed APKs (full and offline) |
+| `PhoneDiagnostic-release-apk` | Release APKs (full and offline) |
+| `PhoneDiagnostic-release-aab` | Play-ready AABs |
 
 ## Stores
 
 Packaging is ready; store accounts and listings are still manual.
 
+- **GitHub Releases** — the main channel: full and offline APKs, signed with the release key
 - **Google Play** — upload the release AAB; enroll in Play App Signing
-- **F-Droid** — draft metadata in [`metadata/com.phonediagnostic.yml`](metadata/com.phonediagnostic.yml)
 
 Full checklist: **[docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)**.
 
