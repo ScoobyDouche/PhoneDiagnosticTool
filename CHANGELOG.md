@@ -8,6 +8,14 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.6.1] — 2026-12-07
+
+Installs over 1.6.0 in place. No new permissions.
+
+### Changed
+- Light theme is easier on the eyes: a soft grey page with off-white cards
+  instead of pure white, also when using wallpaper colours (Android 12+).
+
 ## [1.6.0] — 2026-12-07
 
 Installs over 1.5.0 in place. One new permission (`USE_BIOMETRIC`, for the
