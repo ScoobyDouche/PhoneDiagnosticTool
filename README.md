@@ -83,6 +83,10 @@ Short version: everything stays on the device. The app makes no network connecti
 
 **[Latest release](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases/latest)** — grab `PhoneDiagnostic-vX.Y.Z.apk`, or `…-offline.apk` for the build with no internet permission (no latency check or internet speed test). Allow install from unknown sources when prompted.
 
+Release signing certificate SHA-256 (compare with More → About in the app, or `apksigner verify --print-certs`):
+
+`4C:53:A7:F0:1E:20:1F:7B:FD:64:5C:9B:E5:53:A9:2C:79:D6:35:9D:8C:88:E4:A7:7D:1E:B2:4E:24:68:29:FF`
+
 Releases are signed with a private release key (when the four GitHub secrets are configured). CI debug builds use a fixed keystore so they install over each other.
 
 ### Usage Access blocked after sideload (Android 13+)

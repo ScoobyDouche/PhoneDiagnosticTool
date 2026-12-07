@@ -310,7 +310,7 @@ jobs:
           # and with Settings -> About in the installed app.
           SHA="$("$APKSIGNER" verify --print-certs \
             "${{ steps.assets.outputs.dir }}/PhoneDiagnostic-v${{ steps.v.outputs.version }}.apk" \
-            | grep -m1 'certificate SHA-256 digest' | awk -F': ' '{print $2}' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' || true)"
+            | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' || true)"
           if [ -n "$SHA" ]; then
             {
               echo ""
