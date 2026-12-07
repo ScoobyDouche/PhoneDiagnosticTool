@@ -55,7 +55,7 @@ jobs:
           base64 -d keystore/debug.keystore.b64 > keystore/debug.keystore
           ls -la keystore/debug.keystore
 
-      # Optional release signing for store / production APKs and AABs.
+      # Optional release signing for production APKs.
       # Repo → Settings → Secrets and variables → Actions:
       #   RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD,
       #   RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
@@ -101,15 +101,6 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
-      # Android App Bundle for Google Play (and other bundle-aware stores).
-      - name: Build release AAB
-        env:
-          RELEASE_STORE_FILE: ${{ steps.release_sign.outputs.store_file }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon --stacktrace
-
       - name: Upload test and lint reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -134,13 +125,5 @@ jobs:
         with:
           name: PhoneDiagnostic-release-apk
           path: app/build/outputs/apk/*/release/*.apk
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload release AAB artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: PhoneDiagnostic-release-aab
-          path: app/build/outputs/bundle/*Release/*.aab
           if-no-files-found: ignore
           retention-days: 14

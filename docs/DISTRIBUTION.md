@@ -1,16 +1,13 @@
 # Distributing Phone Diagnostic Tool
 
-Primary channel today: **[GitHub Releases](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases)** (APK).
-
-This document covers what the repo already supports for **stores**, and what only you can do in each store’s console.
+The only channel is **[GitHub Releases](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases)**: two APKs per release, the full build and the offline build (no internet permission). There are no store listings.
 
 ## Artifacts CI produces
 
 | Artifact | When | Use |
 |----------|------|-----|
 | `PhoneDiagnostic-debug` | Always | Sideload / continuous testing (fixed CI debug key) |
-| `PhoneDiagnostic-release-apk` | Always (signed only if secrets set) | Alt stores, direct download |
-| `PhoneDiagnostic-release-aab` | Always (signed only if secrets set) | **Google Play** upload |
+| `PhoneDiagnostic-release-apk` | Always (signed only if secrets set) | What a release ships: full and offline APKs |
 
 ## Cutting a GitHub release
 
@@ -21,17 +18,17 @@ One button, no local build, no manual upload.
 
 1. Refuses to continue unless the version you typed matches `versionName` in
    `app/build.gradle.kts`, and unless the tag is still free.
-2. Runs the unit tests and builds the debug APK, release APK and AAB from that
+2. Runs the unit tests and builds the debug and release APKs (full and offline) from that
    commit — a red suite never reaches a tagged artifact.
 3. Takes the release body from `docs/release-notes/v<version>.md`, or the
    matching `## [<version>]` section of `CHANGELOG.md`, or GitHub's generated
    notes, in that order.
 4. Creates the tag at the built commit and publishes the release with the
-   binaries attached — the APK alone unless release signing is configured.
+   two release APKs attached.
 
 Only signed binaries are attached: without the release secrets below, the
 release ships the debug-signed APK alone, because an unsigned APK cannot be
-installed and an unsigned AAB cannot be uploaded anywhere.
+installed.
 
 Pushing a `v*` tag from a workstation runs the same workflow, so the button is a
 convenience rather than the only route.
@@ -111,53 +108,3 @@ log, metric history and settings. There is no migration path; this is how
 Android package signing works.
 
 Do it while the install base is small. The cost only grows.
-
-## 3. Google Play
-
-### Prerequisites
-
-- [Google Play Console](https://play.google.com/console) developer account (one-time registration fee)
-- Identity verification as required by Google for your account type
-- **AAB** upload (required for new apps) — produced by CI as above
-- **Play App Signing** — enroll when creating the app; keep your **upload** keystore as the one in GitHub secrets
-- Privacy policy URL — use the raw or GitHub-rendered `PRIVACY.md`, or host a short page:
-  - https://github.com/ScoobyDouche/PhoneDiagnosticTool/blob/main/PRIVACY.md
-- Data safety form — declare **no data collected / no data shared** (matches the app: local-only diagnostics; optional user-disabled latency probe that only opens a TCP connection to a DNS resolver or the user's router)
-- Store listing: title, short/full description, screenshots (phone), feature graphic, app icon
-- For many new personal accounts: **closed testing** with the minimum number of testers for the required period before production
-
-### Suggested listing copy (short)
-
-**Title:** Phone Diagnostic Tool
-
-**Short description:**  
-On-device diagnostics for CPU, battery, sensors, and more. No accounts, no analytics.
-
-**Full description:**  
-See README features list; stress privacy and optional network probe.
-
-### Permissions justification (Play declarations)
-
-Be ready to explain each permission the same way the README table does. `PACKAGE_USAGE_STATS` and foreground-service “special use” get extra scrutiny — the manifest already documents the FGS subtype.
-
-### Target API
-
-`targetSdk = 35` today. Watch Play’s yearly floor (API 36 called out for late 2026 in public guidance) and bump before submission if required.
-
-## 4. Other stores
-
-| Store | Artifact | Notes |
-|-------|----------|--------|
-| Amazon Appstore | APK (or their current requirement) | Separate developer account |
-| Samsung Galaxy Store | APK / their portal format | Extra OEM review possible |
-| Accrescent / Obtainium | APK from GitHub | Great for power users; no extra packaging |
-
-## Checklist before first store upload
-
-- [ ] Release keystore created and backed up
-- [ ] GitHub secrets set; CI produces **signed** release APK + AAB
-- [ ] VersionCode / versionName bumped for the store release if needed
-- [ ] Privacy policy URL works without login
-- [ ] Screenshots meet store size rules (Play: phone screenshots, feature graphic)
-- [ ] Decide: stay on GitHub-only, or go Play + GitHub in parallel
-- [ ] Changelog entry notes signing identity if cutting over from debug CI builds
