@@ -12,11 +12,29 @@ android {
         applicationId = "com.phonediagnostic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "1.5.0"
+        versionCode = 38
+        versionName = "1.6.0"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // Two builds of the same app. "full" can run the optional latency check and
+    // speed test; "offline" has no INTERNET permission at all, so Android itself
+    // guarantees it cannot send anything. Both install side by side.
+    flavorDimensions += "network"
+    productFlavors {
+        create("full") {
+            dimension = "network"
+            isDefault = true
+            buildConfigField("boolean", "NETWORK_ENABLED", "true")
+        }
+        create("offline") {
+            dimension = "network"
+            applicationIdSuffix = ".offline"
+            versionNameSuffix = "-offline"
+            buildConfigField("boolean", "NETWORK_ENABLED", "false")
         }
     }
 

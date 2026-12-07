@@ -266,19 +266,24 @@ jobs:
           STAGE="$RUNNER_TEMP/assets"
           mkdir -p "$STAGE"
 
-          APK=app/build/outputs/apk/release/app-release.apk
-          if [ ! -f "$APK" ]; then
-            echo "::error::$APK missing. An unsigned build emits app-release-unsigned.apk;"
-            echo "::error::check the signing config rather than publishing the debug variant."
-            ls -la app/build/outputs/apk/release/ || true
-            exit 1
-          fi
-          cp "$APK" "$STAGE/PhoneDiagnostic-v$VERSION.apk"
+          # Two flavours: "full" (optional latency check / speed test) and
+          # "offline" (no INTERNET permission at all).
+          for FLAVOR in full offline; do
+            APK="app/build/outputs/apk/$FLAVOR/release/app-$FLAVOR-release.apk"
+            if [ ! -f "$APK" ]; then
+              echo "::error::$APK missing. An unsigned build emits app-$FLAVOR-release-unsigned.apk;"
+              echo "::error::check the signing config rather than publishing the debug variant."
+              ls -la "app/build/outputs/apk/$FLAVOR/release/" || true
+              exit 1
+            fi
+          done
+          cp app/build/outputs/apk/full/release/app-full-release.apk "$STAGE/PhoneDiagnostic-v$VERSION.apk"
+          cp app/build/outputs/apk/offline/release/app-offline-release.apk "$STAGE/PhoneDiagnostic-v$VERSION-offline.apk"
 
           # The bundle is only useful to a store, and only when it carries a real
           # upload key, so it rides along only then.
           if [ "${{ steps.release_sign.outputs.enabled }}" = "true" ]; then
-            cp app/build/outputs/bundle/release/app-release.aab \
+            cp app/build/outputs/bundle/fullRelease/app-full-release.aab \
                "$STAGE/PhoneDiagnostic-v$VERSION.aab"
           fi
 
@@ -299,6 +304,21 @@ jobs:
           "$APKSIGNER" verify --print-certs \
             "${{ steps.assets.outputs.dir }}/PhoneDiagnostic-v${{ steps.v.outputs.version }}.apk" \
             | grep -Ei "SHA-256|Subject" || true
+
+          # Put the certificate fingerprint in the release notes, so it can be
+          # compared with the one in the README (a separate channel: the repo)
+          # and with Settings -> About in the installed app.
+          SHA="$("$APKSIGNER" verify --print-certs \
+            "${{ steps.assets.outputs.dir }}/PhoneDiagnostic-v${{ steps.v.outputs.version }}.apk" \
+            | grep -m1 'certificate SHA-256 digest' | awk -F': ' '{print $2}' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' || true)"
+          if [ -n "$SHA" ]; then
+            {
+              echo ""
+              echo "**Signing certificate SHA-256:** \`$SHA\`"
+              echo ""
+              echo "Check it with \`apksigner verify --print-certs\`, or in the app under More -> About."
+            } >> "${{ steps.notes.outputs.body_file }}"
+          fi
 
       - name: Publish release
         env:

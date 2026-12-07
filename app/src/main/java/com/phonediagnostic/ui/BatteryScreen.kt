@@ -328,6 +328,8 @@ fun BatteryScreen(
                     }
                 }
             }
+
+            item(key = "app_activity") { AppActivityCard() }
         }
     }
 }

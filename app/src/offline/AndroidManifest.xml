@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The offline build cannot open network connections: INTERNET is removed from
+  the merged manifest, so the system refuses every socket. Network state (Wi-Fi
+  band, signal, DNS) is still readable; it needs no internet access.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+</manifest>

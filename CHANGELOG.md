@@ -8,6 +8,52 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-07
+
+Installs over 1.5.0 in place. One new permission (`USE_BIOMETRIC`, for the
+optional app lock; no prompt). Your existing settings are kept: the new
+private defaults apply to settings you never changed.
+
+### Changed — easier to find things
+- Overview has quick buttons for Phone checkup, Speed tests, Privacy audit
+  and Network.
+- Settings are grouped into cards: Privacy and security, Network, Data on
+  this phone, Background and shortcuts, Appearance, Elevated access.
+
+### Fixed
+- The internet speed test and Wi-Fi signal chart no longer stop when their
+  card is scrolled off screen; the tracker scan keeps its results the same way.
+- App lock now asks again after Android has closed the app in the background.
+- Permission changes stay listed until you tap "Mark as reviewed", instead
+  of disappearing on the next refresh.
+
+### Changed — private by default
+- The latency check is now **off** by default and targets **your router**
+  by default. Existing installs keep whatever they had chosen.
+- **Block screenshots** and **Hide network addresses** are now on by default.
+- The diagnostic log and metric history are encrypted on disk (AES-GCM, key
+  wrapped by the Android Keystore). Older plain-text files are re-encrypted.
+- More tab regrouped into Diagnostics, Tests, Privacy, Report and App.
+  Storage speed moved from Tools to the new Speed tests screen.
+
+### Added
+- Offline build flavour: a second APK without the INTERNET permission.
+- Network: internet speed test (download, upload, 4 streams, warm-up
+  excluded) with bufferbloat grade. Off by default, separate switch, runs
+  only on tap, capped at 260 MB (35 MB plus a confirmation on metered
+  connections). Optional self-hosted server (https, Cloudflare-compatible).
+- Network: live Wi-Fi signal chart.
+- Network activity screen: every connection the app made, in memory only.
+- Speed tests screen: CPU score (single / multi-core), memory bandwidth,
+  storage speed, charging power test.
+- Battery: most used apps in the last 24 h (Usage Access).
+- Privacy: on-device tracker scan of installed apps; opt-in "Remember app
+  permissions" to show which apps gained or lost access since last audit.
+- Settings: app lock (biometrics / screen lock), log retention (1 / 7 / 30
+  days), delete all stored data.
+- Storage: flash wear readings remembered when they change.
+- About: SHA-256 of the signing certificate; releases print it in the notes.
+
 ## [1.5.0] — 2026-11-21
 
 ### Added

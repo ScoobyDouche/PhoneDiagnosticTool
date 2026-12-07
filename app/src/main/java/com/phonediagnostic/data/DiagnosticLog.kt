@@ -31,7 +31,12 @@ class DiagnosticLog(context: Context) {
         Thread(runnable, "diagnostic-log").apply { isDaemon = true }
     }
 
+    /** Lines older than this many days are dropped on load and on [prune]. */
+    @Volatile
+    var retentionDays: Int = AppPreferences(appContext).logRetentionDays
+
     init {
+        LocalCrypto.init(appContext)
         load()
     }
 
@@ -74,7 +79,7 @@ class DiagnosticLog(context: Context) {
 
     private fun appendToFile(line: String) {
         runCatching {
-            logFile.appendText(line + "\n")
+            logFile.appendText(LocalCrypto.encrypt(line) + "\n")
         }
     }
 
@@ -82,27 +87,37 @@ class DiagnosticLog(context: Context) {
         val current = snapshot()
         runCatching {
             val temp = File(logFile.parentFile, "$FILE_NAME.tmp")
-            temp.writeText(current.joinToString("\n", postfix = "\n"))
+            val text = current.joinToString("\n", postfix = "\n") { LocalCrypto.encrypt(it) }
+            temp.writeText(text)
             if (!temp.renameTo(logFile)) {
-                logFile.writeText(current.joinToString("\n", postfix = "\n"))
+                logFile.writeText(text)
                 temp.delete()
             }
         }
     }
 
     private fun load() {
+        var hadPlain = false
         val fromFile = runCatching {
-            if (logFile.exists()) logFile.readLines().filter { it.isNotBlank() } else emptyList()
+            if (logFile.exists()) {
+                logFile.readLines().filter { it.isNotBlank() }.mapNotNull { raw ->
+                    if (!LocalCrypto.isEncrypted(raw)) hadPlain = true
+                    LocalCrypto.decrypt(raw)
+                }
+            } else emptyList()
         }.getOrDefault(emptyList())
 
-        val restored = if (fromFile.isEmpty()) migrateLegacyPrefs() else fromFile
+        val loaded = if (fromFile.isEmpty()) migrateLegacyPrefs() else fromFile
+        val restored = keepRecent(loaded, retentionDays, System.currentTimeMillis())
 
         synchronized(lock) {
             entries.clear()
             entries.addAll(restored.takeLast(MAX_ENTRIES))
         }
         // Whatever we dropped while loading is not on disk yet; normalise the file once.
-        if (restored.size > MAX_ENTRIES || (fromFile.isEmpty() && restored.isNotEmpty())) {
+        if (restored.size > MAX_ENTRIES || restored.size != loaded.size || hadPlain ||
+            (fromFile.isEmpty() && restored.isNotEmpty())
+        ) {
             io.execute { rewriteFile() }
         }
     }
@@ -122,7 +137,43 @@ class DiagnosticLog(context: Context) {
         return imported
     }
 
+    /** Drops lines older than [retentionDays] now, e.g. after the setting changed. */
+    fun prune() {
+        val changed = synchronized(lock) {
+            val kept = keepRecent(entries, retentionDays, System.currentTimeMillis())
+            if (kept.size == entries.size) {
+                false
+            } else {
+                entries.clear()
+                entries.addAll(kept)
+                droppedSinceCompact = 0
+                true
+            }
+        }
+        if (changed) io.execute { rewriteFile() }
+    }
+
     companion object {
+        /**
+         * Lines start "MM-dd HH:mm:ss" with no year. A date that would lie in
+         * the future belongs to last year. Lines that do not parse are kept.
+         */
+        fun keepRecent(lines: List<String>, days: Int, nowMs: Long): List<String> {
+            if (days <= 0) return lines
+            val cutoff = nowMs - days * 86_400_000L
+            val cal = java.util.Calendar.getInstance()
+            val year = cal.apply { timeInMillis = nowMs }.get(java.util.Calendar.YEAR)
+            val fmt = SimpleDateFormat("yyyy MM-dd HH:mm:ss", Locale.US)
+            return lines.filter { line ->
+                val stamp = line.take(14)
+                val t = runCatching { fmt.parse("$year $stamp")?.time }.getOrNull() ?: return@filter true
+                val adjusted = if (t > nowMs + 86_400_000L) {
+                    runCatching { fmt.parse("${year - 1} $stamp")?.time }.getOrNull() ?: t
+                } else t
+                adjusted >= cutoff
+            }
+        }
+
         private const val FILE_NAME = "diagnostic_log.txt"
         private const val LEGACY_PREFS = "diagnostic_log"
         private const val LEGACY_KEY = "lines"

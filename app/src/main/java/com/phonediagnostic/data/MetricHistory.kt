@@ -41,6 +41,7 @@ class MetricHistory(context: Context) {
     }
 
     init {
+        LocalCrypto.init(appContext)
         load()
     }
 
@@ -71,7 +72,7 @@ class MetricHistory(context: Context) {
         if (needsCompaction) {
             io.execute { rewriteFile() }
         } else {
-            io.execute { runCatching { file.appendText(line + "\n") } }
+            io.execute { runCatching { file.appendText(LocalCrypto.encrypt(line) + "\n") } }
         }
         return true
     }
@@ -117,24 +118,30 @@ class MetricHistory(context: Context) {
         val current = snapshot()
         runCatching {
             val temp = File(file.parentFile, "$FILE_NAME.tmp")
-            temp.writeText(current.joinToString("\n", postfix = "\n") { encode(it) })
+            val text = current.joinToString("\n", postfix = "\n") { LocalCrypto.encrypt(encode(it)) }
+            temp.writeText(text)
             if (!temp.renameTo(file)) {
-                file.writeText(current.joinToString("\n", postfix = "\n") { encode(it) })
+                file.writeText(text)
                 temp.delete()
             }
         }
     }
 
     private fun load() {
+        var hadPlain = false
         val restored = runCatching {
-            if (!file.exists()) emptyList() else file.readLines().mapNotNull { decode(it) }
+            if (!file.exists()) emptyList() else file.readLines().filter { it.isNotBlank() }.mapNotNull { raw ->
+                if (!LocalCrypto.isEncrypted(raw)) hadPlain = true
+                LocalCrypto.decrypt(raw)?.let { decode(it) }
+            }
         }.getOrDefault(emptyList())
 
         synchronized(lock) {
             samples.clear()
             samples.addAll(restored.takeLast(MAX_SAMPLES))
         }
-        if (restored.size > MAX_SAMPLES) {
+        // Rewrite once to encrypt samples saved in plain text by older versions.
+        if (restored.size > MAX_SAMPLES || hadPlain) {
             io.execute { rewriteFile() }
         }
     }

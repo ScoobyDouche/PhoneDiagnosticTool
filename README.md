@@ -31,7 +31,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **Media codecs** — every video and audio format, hardware vs software playback and recording, max resolution and frame rate
 - **Thermals** — every zone with readable names, Android's thermal status and throttling headroom
 - **System activity** — awake vs deep-sleep time since boot, last wake reason, top wakeup sources
-- **Network** — IPs, DNS / private DNS, Wi-Fi standard (4 to 7, 6E) / band / signal, cellular generation (2G to 5G) and signal, latency probe with burst stats, IPv6 / captive-portal / Private DNS checks
+- **Network** — IPs, DNS / private DNS, Wi-Fi standard (4 to 7, 6E) / band / signal, cellular generation (2G to 5G) and signal, latency probe with burst stats, internet speed test (download / upload, data-capped, smaller cap on metered connections), IPv6 / captive-portal / Private DNS checks
 - **Security** — verified boot, bootloader lock, encryption, SELinux, patch age, StrongBox / hardware keystore
 - **Connectivity** — NFC / Bluetooth state, connected audio devices
 
@@ -41,20 +41,34 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **With Shizuku or root** — which apps can draw over other apps, install apps or read usage, and which used the camera, microphone or location in the last 7 days
 - **Device checks** — screen lock, encryption, bootloader, patch age, USB / wireless debugging, VPN, Private DNS, location services at a glance
 - **Redacted reports** (on by default) — exports leave out fingerprint, bootloader, baseband, build host and app paths; no report ever contains an IP address
-- **Hide network addresses** (optional) — IPs, DNS servers, Wi-Fi name and carrier stay masked on screen until tapped
-- **Keep history** (on by default) — switch off to store no trend samples at all
-- **Latency target of your choice** — Cloudflare, Quad9, Google, or your router only
+- **No network by default** — the latency check and the speed test are both off until you turn them on; with both off the app opens no connections at all
+- **Offline build** — a second APK with no `INTERNET` permission, so Android itself stops it sending anything
+- **Network activity** — lists every connection the app has made (time, host, bytes); memory only
+- **Tracker scan** — finds 30+ known ad / analytics SDKs in your installed apps, on the phone
+- **Permission changes** (opt-in) — shows which apps gained or lost sensitive access since the last audit
+- **Encrypted storage** — the log, history and permission list are encrypted with a key held in the Android Keystore
+- **App lock** (optional) — fingerprint, face or screen lock to open the app
+- **Log retention** — keep the log 1, 7 (default) or 30 days; **Delete all stored data** in one tap
+- **Hide network addresses** (on by default) — IPs, DNS servers, Wi-Fi name and carrier stay masked on screen until tapped
+- **Keep history** (on by default, on-device and encrypted) — switch off to store no trend samples at all
+- **Latency target of your choice** — your router only (default), Cloudflare, Quad9 or Google
 - **Sensitive clipboard** — copied reports are hidden from the copy preview and cleared after a minute (or when you next return to the app)
-- **Block screenshots** (optional) — no screenshots, screen recording or Recents preview
+- **Block screenshots** (on by default) — no screenshots, screen recording or Recents preview; switch off in Settings if you want to screenshot results
+- **Signing fingerprint** in About, to check your copy came from this project
 
 **Tools**
 - **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones; results go into reports
 - **Crashes and restarts** (Shizuku / root) — app crashes, ANRs, system restarts and kernel entries from the last 7 days
 - **Health score** — 0–100 with every deduction listed (battery wear, storage, flash wear, heat, patch age, checkup failures), plus a saved baseline to compare against later
+- **Speed tests** — CPU score (single / multi-core), memory bandwidth, storage speed, charging power over a minute (spots bad cables)
+- **Internet speed** — download, upload and bufferbloat (latency while busy), data-capped; optional self-hosted server
+- **Wi-Fi signal** — live strength chart for finding dead spots
+- **Most used apps (24 h)** — screen time per app on the Battery screen, the usual cause of fast drain (Usage Access)
+- **Flash wear history** — wear readings are remembered when they change
 - **Home-screen widget** — battery level and temperature, charging state and RAM in use
 - **History** — battery, temperature and RAM trends from up to 24 h of on-device samples
 - **Load test** — 1 / 5 / 10 min CPU load with k-ops/s score and throttling detection (sustained % of peak)
-- Vibration check, storage speed test, background monitor with a rotating log (5000 lines)
+- Vibration check, background monitor with a rotating log (5000 lines)
 - **Reports** — share as text / JSON / file, save, or copy
 - **Elevated access** (optional, off by default) — Shizuku or root for fuel-gauge health, per-core clocks, flash wear, wakeup sources and the system process list
 - Theme: system / light / dark; fully externalised strings
@@ -63,11 +77,11 @@ Captured on a Galaxy Z Flip4 running Android 16.
 
 See **[PRIVACY.md](PRIVACY.md)**.
 
-Short version: everything stays on the device. The only network use is an optional latency check you can point at your own router or switch off in Settings. The app asks for no camera, microphone, location, contacts or phone permissions.
+Short version: everything stays on the device. The app makes no network connections unless you turn on the latency check or the speed test in Settings (both off by default). The offline APK cannot connect at all. The app asks for no camera, microphone, location, contacts or phone permissions.
 
 ## Download
 
-**[Latest release](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases/latest)** — grab the `.apk`. Allow install from unknown sources when prompted.
+**[Latest release](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases/latest)** — grab `PhoneDiagnostic-vX.Y.Z.apk`, or `…-offline.apk` for the build with no internet permission (no latency check or internet speed test). Allow install from unknown sources when prompted.
 
 Releases are signed with a private release key (when the four GitHub secrets are configured). CI debug builds use a fixed keystore so they install over each other.
 
@@ -123,10 +137,11 @@ CI runs tests, lint and the debug/release APK + AAB builds on every push and pul
 
 | Permission | Why |
 |------------|-----|
-| `INTERNET` | Optional latency measurement only |
+| `INTERNET` | Optional latency check and on-demand speed test only (not in the offline build) |
 | `ACCESS_NETWORK_STATE` | Detect connection type; DNS and link details |
 | `ACCESS_WIFI_STATE` | Wi-Fi link speed, band, signal |
 | `VIBRATE` | Vibration hardware check under Tools |
+| `USE_BIOMETRIC` | Optional app lock (system fingerprint / face prompt) |
 | `MODIFY_AUDIO_SETTINGS` | Route the Phone checkup's test tone to the earpiece |
 | `PACKAGE_USAGE_STATS` | Per-app storage (user must grant Usage Access) |
 | `QUERY_ALL_PACKAGES` | List installed apps for the storage breakdown and Privacy audit (Android 11+) |
@@ -143,7 +158,7 @@ Camera and sensors use system APIs without requesting the CAMERA permission (cha
 - Kotlin · Jetpack Compose · Material 3
 - ViewModel + StateFlow
 - Min SDK 26 · Target / compile SDK 35
-- Version **1.5.0**
+- Version **1.6.0**
 
 Diagnostics stay on-device only: a rotating log and 24 h metric history live in internal storage. The app opts out of Android cloud backup and device transfer (`allowBackup="false"`).
 

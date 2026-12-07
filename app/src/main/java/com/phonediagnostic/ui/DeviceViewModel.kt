@@ -4,6 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonediagnostic.data.AppPreferences
+import com.phonediagnostic.data.BatteryCapacityTracker
+import com.phonediagnostic.data.NetworkActivityLog
+import com.phonediagnostic.data.PermissionSnapshot
+import com.phonediagnostic.data.StorageWearHistory
 import com.phonediagnostic.data.AppStorageEntry
 import com.phonediagnostic.data.DeviceInfoCollector
 import com.phonediagnostic.data.DiagnosticLog
@@ -65,7 +69,9 @@ enum class AppScreen {
     CODECS,
     HARDWARE,
     STABILITY,
-    CHECKUP
+    CHECKUP,
+    BENCHMARKS,
+    NETWORK_ACTIVITY
 }
 
 fun AppScreen.isMainTab(): Boolean = when (this) {
@@ -589,6 +595,43 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setLogRetention(days: Int) {
+        prefs.logRetentionDays = days
+        log.retentionDays = days
+        log.prune()
+        refreshLog()
+    }
+
+    fun setPermissionSnapshot(enabled: Boolean) {
+        prefs.permissionSnapshot = enabled
+        if (!enabled) PermissionSnapshot.delete(appContext)
+    }
+
+    /**
+     * Deletes everything the app has stored about this phone: log, history,
+     * health baseline, battery capacity measurement, flash wear history,
+     * permission snapshot, cached exports and the network activity list.
+     * Settings are kept.
+     */
+    fun wipeAllData() {
+        log.clear()
+        history.clear()
+        clearBaseline()
+        resetCheckup()
+        BatteryCapacityTracker.get(appContext).clear()
+        StorageWearHistory.clear(appContext)
+        PermissionSnapshot.delete(appContext)
+        NetworkActivityLog.clear()
+        _latencyStats.value = null
+        _lastLoadResult.value = null
+        runCatching { appContext.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+        refreshHistory()
+        refreshLog()
+    }
+
+    fun openBenchmarks() = navigateTo(AppScreen.BENCHMARKS)
+    fun openNetworkActivity() = navigateTo(AppScreen.NETWORK_ACTIVITY)
+
     fun setHideAddresses(enabled: Boolean) {
         prefs.hideAddresses = enabled
         _hideAddresses.value = enabled
@@ -682,6 +725,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                     collector.collectLive(current, networkProbe = probe, sampleSensors = sampleSensors)
                 }
                 _report.value = next
+                StorageWearHistory.record(appContext, next.storage.lifeUsed, next.storage.preEol)
                 _lastUpdated.value = currentTimeLabel()
                 _errorMessage.value = null
                 recordHistory(next)

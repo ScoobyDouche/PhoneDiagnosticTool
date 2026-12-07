@@ -101,7 +101,7 @@ class DeviceInfoCollector(private val context: Context) {
 
     /** Where the latency probe connects; set from the user's preference. */
     @Volatile
-    var latencyTarget: LatencyTarget = LatencyTarget.CLOUDFLARE
+    var latencyTarget: LatencyTarget = LatencyTarget.GATEWAY
 
     /** A sysfs read plus where it came from: null source means a direct read. */
     private data class NodeRead(val value: String?, val source: AccessTier?)
@@ -184,7 +184,7 @@ class DeviceInfoCollector(private val context: Context) {
      *   live readings. That wakes every sampled sensor, so callers pass false unless
      *   the readings are actually on screen.
      */
-    fun collect(networkProbe: Boolean = true, sampleSensors: Boolean = false): FullDeviceReport {
+    fun collect(networkProbe: Boolean = false, sampleSensors: Boolean = false): FullDeviceReport {
         // A full collect is what Refresh triggers, so give every gated node a
         // fresh chance rather than waiting out the retry window.
         elevatedMisses.clear()
@@ -213,7 +213,7 @@ class DeviceInfoCollector(private val context: Context) {
 
     fun collectLive(
         previous: FullDeviceReport,
-        networkProbe: Boolean = true,
+        networkProbe: Boolean = false,
         sampleSensors: Boolean = false
     ): FullDeviceReport {
         return previous.copy(
@@ -1421,6 +1421,22 @@ class DeviceInfoCollector(private val context: Context) {
     /** One TCP connect to the latency target. The socket is always closed. */
     private fun singleLatency(host: String?): LatencyProbe {
         if (host == null) return LatencyProbe.Failed("No router address")
+        val result = singleLatencyUnlogged(host)
+        NetworkActivityLog.record(
+            NetworkActivity(
+                timestampMs = System.currentTimeMillis(),
+                purpose = NetworkActivity.Purpose.LATENCY,
+                host = "$host:$LATENCY_PORT",
+                bytesSent = 0,
+                bytesReceived = 0,
+                ok = result is LatencyProbe.Ok,
+                note = (result as? LatencyProbe.Failed)?.reason
+            )
+        )
+        return result
+    }
+
+    private fun singleLatencyUnlogged(host: String): LatencyProbe {
         return try {
             // `use` matters here: on a failed connect the socket was previously
             // left open, leaking a descriptor on every probe.
