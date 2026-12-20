@@ -1027,7 +1027,7 @@
     <string name="trackers_show_all">Show all %1$d</string>
     <string name="trackers_show_less">Show fewer</string>
     <string name="settings_network_heading">Network</string>
-    <string name="settings_network_intro">Both are off by default. With both off the app opens no network connections at all; Network activity lists any it does.</string>
+    <string name="settings_network_intro">All of these are off by default. With them off the app opens no network connections at all; Network activity lists any it does.</string>
     <string name="settings_speed_title">Internet speed test</string>
     <string name="settings_speed_description">Allows the speed test on the Network screen. It runs only when you tap it, and sends only filler data.</string>
     <string name="settings_speed_server">Speed test server</string>
@@ -1044,7 +1044,7 @@
     <string name="settings_netlog_link">Network activity</string>
     <string name="settings_wipe_button">Delete all stored data</string>
     <string name="settings_wipe_title">Delete all stored data?</string>
-    <string name="settings_wipe_body">Deletes the log, history, health baseline, checkup results, battery capacity measurement, flash wear history, permission list and any exported report. Settings are kept.</string>
+    <string name="settings_wipe_body">Deletes the log, history, health baseline, checkup results, battery capacity measurement, flash wear history, permission list, shop list and any exported report. Settings are kept.</string>
     <string name="settings_wipe_confirm">Delete</string>
     <string name="settings_wipe_done">All stored data deleted</string>
     <string name="tools_open_benchmarks">Speed tests: CPU, memory, storage, charging</string>

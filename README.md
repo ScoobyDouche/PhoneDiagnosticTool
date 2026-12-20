@@ -78,7 +78,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - Vibration check, background monitor with a rotating log (5000 lines)
 - **Reports** — share as text / JSON / file, save, or copy
 - **Elevated access** (optional, off by default) — Shizuku or root for fuel-gauge health, per-core clocks, flash wear, wakeup sources and the system process list
-- Theme: system / light / dark; fully externalised strings
+- Theme: system / light / dark; English and Spanish (per-app language on Android 13+)
 
 ## Privacy
 

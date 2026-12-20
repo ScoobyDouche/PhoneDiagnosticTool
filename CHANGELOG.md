@@ -32,6 +32,10 @@ connects or stores something is off until you turn it on.
   explanation and what to do.
 - **GPU stress test** on the Speed tests screen: a minute of heavy graphics
   load, with sustained performance and temperature.
+- **Spanish** translation of the whole app (machine-assisted; corrections
+  welcome). On Android 13+ the language can be chosen for this app alone in
+  system Settings → Apps → Phone Diagnostic → Language. Exported reports stay
+  in English so they read the same for anyone.
 
 ### Changed
 - Internals: MainActivity split into a screen router and an export helper.
