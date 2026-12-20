@@ -8,6 +8,36 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-19
+
+Installs over 1.6.1 in place. No new permissions. Every new feature that
+connects or stores something is off until you turn it on.
+
+### Added
+- **Checkup certificate** (More → Checkup certificate): a one-page PDF of the
+  phone's condition for a buyer, plus a signed file. Each certificate is signed
+  by a fresh key in the phone's secure hardware, and Android's key attestation
+  ties that key to these exact contents, to the official app and to a verified
+  boot. Anyone with the app can check a certificate offline: it says whether it
+  is genuine and unedited, and why not when it is not.
+- **Shop mode** (Settings, off by default): shop name, contact line and logo on
+  certificates, a label (stock number) per phone, and an encrypted list of
+  every phone you certify, exportable as CSV.
+- **Check for updates** (Settings → Network, off by default, full build only):
+  once a day at most, asks GitHub for the latest release and shows a banner on
+  Overview. Listed on the Network activity screen like every connection.
+- **Battery capacity over months**: one measured capacity per charge, shown as
+  a chart on the Battery screen.
+- **What this means**: tap any line of the health score for a plain-language
+  explanation and what to do.
+- **GPU stress test** on the Speed tests screen: a minute of heavy graphics
+  load, with sustained performance and temperature.
+
+### Changed
+- Internals: MainActivity split into a screen router and an export helper.
+- Releases carry signed build provenance (`gh attestation verify`).
+- On-device tests for signing, verification and navigation.
+
 ## [1.6.1] — 2026-12-07
 
 Installs over 1.6.0 in place. No new permissions.

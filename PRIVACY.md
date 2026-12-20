@@ -8,7 +8,7 @@ Phone Diagnostic Tool is designed to be privacy-first.
 
 - All device diagnostics run **on your device**.
 - There are **no accounts**, **no analytics SDKs**, and **no crash-reporting SDKs** in the app.
-- The app makes **no network connections by default**. The latency check and the speed test are both off until you turn them on.
+- The app makes **no network connections by default**. The latency check, the speed test and the update check are all off until you turn them on.
 - An **offline build** has no internet permission at all.
 
 ## Data we collect
@@ -49,7 +49,7 @@ That information stays on your phone unless **you** choose to share or export a 
 
 Permissions:
 
-- `INTERNET` — used only for the optional latency probe and the on-demand speed test
+- `INTERNET` — used only for the optional latency probe, the on-demand speed test and the optional update check
 - `ACCESS_NETWORK_STATE` — used to detect connection type (Wi‑Fi, cellular, etc.), plus DNS servers and IP addresses shown on the Network screen
 - `ACCESS_WIFI_STATE` — used to read the current Wi‑Fi link speed, band and signal strength on the Network screen
 - `QUERY_ALL_PACKAGES` — used to list installed apps so the storage screen can show which ones are using space, and so the Privacy audit can show which apps hold sensitive permissions
@@ -73,6 +73,8 @@ When **Network latency check** is enabled (off by default), the app measures how
 The **Internet speed** test has its own switch in Settings (off by default) and then runs only when you tap it. It downloads and uploads filler bytes to and from Cloudflare's public speed-test service (`speed.cloudflare.com`), or a self-hosted server you enter, for about 8 seconds each way. To measure bufferbloat it also times a few TCP connections to the same server; nothing is sent on those. The requests carry a generic user agent and nothing about the phone; Cloudflare sees your public IP address, as with any connection. Data use is capped (about 260 MB on Wi‑Fi, 35 MB on a metered connection, where the app asks first). Results are shown on screen only: they are not saved, logged or put in reports.
 
 When the latency check is disabled, the app does not open network connections for diagnostics — including the repeat-probe button on the Network screen, which is unavailable while it is off.
+
+**Check for updates** (Settings → Network, off by default, full build only) asks GitHub's public API (`api.github.com`) for the tag of the latest release, at most once a day when the app opens, or when you tap **Check now**. The request carries a generic user agent and nothing about the phone or the installed version; GitHub sees your public IP address, as with any connection. The version comparison happens on the phone. Only the newest tag seen is stored, so the Overview can show "Version X is available".
 
 **Network activity** (More → Network activity) lists every connection the app has opened: time, purpose, host and bytes. The list is kept in memory only and is gone when the app closes.
 
@@ -106,9 +108,10 @@ Kept in the app's private internal storage:
 - a **rotating diagnostic log**, capped at 5000 lines and by default 7 days (1, 7 or 30 in Settings)
 - a **metric history** of battery, temperature and RAM samples, capped at 24 hours
 - only if you turn on **Remember app permissions**: the list of which apps held which sensitive access at the last Privacy audit (deleted when you turn it off)
-- small settings-style values: the health baseline, the measured battery capacity and flash wear readings when they change
+- small settings-style values: the health baseline, the measured battery capacity (one figure per charge, up to about two years) and flash wear readings when they change
+- only in **Shop mode**: your shop name, contact line and logo, and the list of phones you certified (date, label, model, score, battery health, checkup result, verification code)
 
-The log, history and permission list are **encrypted** with AES-256-GCM. The
+The log, history, permission list and shop list are **encrypted** with AES-256-GCM. The
 key is random, and stored only wrapped by a key kept in the Android Keystore
 (hardware-backed where the phone supports it), which never leaves it.
 
@@ -156,6 +159,30 @@ in the background from reading the clipboard, so if you have left the app by
 then it cannot tell whether the report is still there; rather than risk wiping
 something you copied since, it clears the report the next time you return to
 the app.
+
+## Checkup certificates
+
+A **checkup certificate** (More → Checkup certificate) is made only when you
+tap Create. It contains: the phone's make, model, Android version and security
+patch; the health score and its deductions; battery health, cycles and
+capacity; storage size, used space and flash wear; bootloader lock and
+encryption state; the checkup results; and, if you typed them, a label and
+(in shop mode) your shop name and contact line. It never contains the IMEI,
+serial number, phone number, accounts, installed apps or any network detail.
+
+The signed file also carries the Android **key attestation** certificate chain
+for a key made for that one certificate. Android writes that chain; it states
+the phone's verified-boot state, bootloader lock, OS and patch level, the
+system image's hash, and which app made the key. It has no IMEI or serial
+number, but Android's attestation certificates are shared by a group of
+phones and rotated over time, so certificates made on the same phone around
+the same time can be recognised as coming from the same phone. The key is
+deleted from the phone as soon as the certificate is signed.
+
+Nothing is sent anywhere: the PDF and file go only where you share or save
+them. Checking a certificate you received happens on the phone, offline.
+Google's list of withdrawn attestation keys is online only, so it is not
+consulted.
 
 **Block screenshots** (on by default) stops screenshots and screen
 recording of the app and hides its preview in Recents.

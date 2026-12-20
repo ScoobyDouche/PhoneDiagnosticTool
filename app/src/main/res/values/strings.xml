@@ -1186,10 +1186,10 @@
 
     <!-- Health score: plain-language explanations -->
     <string name="health_explain_action">What this means</string>
-    <string name="health_explain_battery_worn">The battery holds noticeably less charge than when it was new, so a full charge lasts less of the day. Normal after a year or two of daily use. Nothing to do yet; a replacement is worth thinking about below 80%.</string>
-    <string name="health_explain_battery_very_worn">The battery holds less than 80% of its original charge. Expect a short battery life and, on some phones, slowdowns or sudden shutdowns when it is cold or nearly empty. A battery replacement usually fixes this.</string>
+    <string name="health_explain_battery_worn" formatted="false">The battery holds noticeably less charge than when it was new, so a full charge lasts less of the day. Normal after a year or two of daily use. Nothing to do yet; a replacement is worth thinking about below 80%.</string>
+    <string name="health_explain_battery_very_worn" formatted="false">The battery holds less than 80% of its original charge. Expect a short battery life and, on some phones, slowdowns or sudden shutdowns when it is cold or nearly empty. A battery replacement usually fixes this.</string>
     <string name="health_explain_battery_fault">Android reports a battery problem (such as overheating, over-voltage or a failed cell). Stop charging overnight, keep it away from heat, and have the battery checked by a repair shop. A swollen battery is a safety risk.</string>
-    <string name="health_explain_storage_nearly_full">Storage is over 90% full. Phones slow down and updates can fail when space runs low. Clear old videos, downloads or app caches to get some room back.</string>
+    <string name="health_explain_storage_nearly_full" formatted="false">Storage is over 90% full. Phones slow down and updates can fail when space runs low. Clear old videos, downloads or app caches to get some room back.</string>
     <string name="health_explain_storage_full">Storage is almost completely full. Apps may crash, photos may not save and system updates will not install. Free up space soon: the Storage screen shows which apps use the most.</string>
     <string name="health_explain_flash_wear">The storage chip has used most of its rated write life. It still works, but it is closer to the end than the start. Keep backups of anything important.</string>
     <string name="health_explain_flash_spare_warning">The storage chip is using up its spare blocks, which replace worn ones. It still works; back up your photos and files and keep an eye on this.</string>
@@ -1199,7 +1199,7 @@
     <string name="health_explain_patch_old">This phone has not had a security update for over four months. Check Settings → Software update. If none is offered, the maker may have stopped updating this model.</string>
     <string name="health_explain_patch_very_old">This phone has not had a security update for over a year, so known security holes stay open. It is fine for light use, but avoid banking on it if no update is available.</string>
     <string name="health_explain_checkup_failures">One or more hands-on tests in the phone checkup failed (for example a speaker, button or sensor). Open the checkup to see which, and run it again to rule out a mistake.</string>
-    <string name="health_explain_battery_unknown">This phone does not let apps read battery wear directly, so it is not counted in the score. Charge from below 50% to above 70% with this app open (or the background monitor on) and it measures the real capacity itself.</string>
+    <string name="health_explain_battery_unknown" formatted="false">This phone does not let apps read battery wear directly, so it is not counted in the score. Charge from below 50% to above 70% with this app open (or the background monitor on) and it measures the real capacity itself.</string>
 
     <!-- GPU stress test -->
     <string name="bench_gpu_title">GPU stress test</string>
