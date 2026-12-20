@@ -748,6 +748,13 @@ private fun DrainPanel(previous: Float?, onMeasured: (Float?) -> Unit, finish: (
     var result by remember { mutableStateOf(previous) }
     val total = 600
     var stopEarly by remember { mutableStateOf(false) }
+    // Set when a measurement finishes; shown for a moment, then recorded.
+    var outcome by remember { mutableStateOf<CheckStatus?>(null) }
+    LaunchedEffect(outcome) {
+        val verdict = outcome ?: return@LaunchedEffect
+        delay(2500)
+        finish(verdict)
+    }
 
     if (running) {
         DisposableEffect(Unit) {
@@ -771,15 +778,16 @@ private fun DrainPanel(previous: Float?, onMeasured: (Float?) -> Unit, finish: (
                 levelStart, levelEnd, counterStart, counterEnd,
                 android.os.SystemClock.elapsedRealtime() - start
             )
-            running = false
             result = rate
             onMeasured(rate)
             if (rate != null) {
-                delay(1500)
-                finish(if (rate <= CheckupResults.DRAIN_FAIL_PER_HOUR) CheckStatus.PASS else CheckStatus.FAIL)
+                outcome = if (rate <= CheckupResults.DRAIN_FAIL_PER_HOUR) CheckStatus.PASS else CheckStatus.FAIL
             } else {
                 error = context.getString(R.string.checkup_drain_no_data)
             }
+            // Last: this effect lives inside `if (running)`, so clearing the
+            // flag cancels it. The verdict is delivered by the effect below.
+            running = false
         }
         LinearProgressIndicator(progress = { elapsedSec / total.toFloat() }, modifier = Modifier.fillMaxWidth())
         Text(
