@@ -78,7 +78,6 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_privacy_heading">Privacy and network</string>
     <string name="settings_latency_title">Network latency check</string>
     <string name="settings_latency_description">When on, times a TCP connection to the server below. No data or report is sent.</string>
     <string name="settings_latency_target">Latency target</string>
@@ -90,7 +89,6 @@
     <string name="settings_redact_description">Leaves out build fingerprint, bootloader, baseband and build host when you share, save or copy a report.</string>
     <string name="settings_secure_title">Block screenshots</string>
     <string name="settings_secure_description">Stops screenshots and screen recording, and hides the app\'s preview in Recents.</string>
-    <string name="settings_background_heading">Background</string>
     <string name="settings_monitor_title">Keep monitoring</string>
     <string name="settings_monitor_description">Samples battery and RAM every 30s with a persistent notification. Log is capped at %1$d lines (oldest drop; ~0.5–1 MB full).</string>
     <string name="settings_tools_link">Tools · log and load test</string>
@@ -196,7 +194,6 @@
     <string name="battery_watts_discharging">%1$.2f W out</string>
     <string name="tools_storage_title">Storage speed</string>
     <string name="tools_storage_body">Writes and reads back a %1$d MB file in the app cache, then deletes it. Sequential throughput, plus up to 3 seconds of synced random 4 KB writes (the pattern app databases use). The file was only just written, so the read figure can include memory cache and run higher than the flash itself.</string>
-    <string name="tools_storage_run">Run storage test</string>
     <string name="tools_storage_running">Testing…</string>
     <string name="tools_storage_write">Write</string>
     <string name="tools_storage_read">Read (may be cached)</string>
@@ -204,7 +201,6 @@
     <string name="tools_storage_no_space">Not enough free space to run the test (%1$d MB free).</string>
     <string name="tools_storage_failed">Storage test failed: %1$s</string>
     <string name="tile_subtitle">%1$s°C · RAM %2$d%%</string>
-    <string name="settings_tile_heading">Quick Settings</string>
     <string name="settings_tile_title">Add the tile</string>
     <string name="settings_tile_description">Puts battery temperature and RAM use in the notification shade.</string>
     <string name="settings_tile_add">Add to Quick Settings</string>
@@ -933,7 +929,6 @@
     <string name="network_speed_failed">Speed test failed: %1$s</string>
     <string name="tools_ram_title">Memory speed</string>
     <string name="tools_ram_body">Copies a block of memory back and forth for 1.5 seconds. Read plus write bandwidth as seen by an app, not the chip\'s theoretical peak.</string>
-    <string name="tools_ram_run">Run memory test</string>
     <string name="tools_ram_copy">Copy bandwidth</string>
     <string name="tools_ram_gbps">%1$.1f GB/s</string>
 

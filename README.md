@@ -1,6 +1,6 @@
 # Phone Diagnostic Tool
 
-Privacy-focused Android diagnostics: CPU, GPU, battery, RAM, storage, display, sensors, cameras, and optional network latency — all on-device.
+Privacy-focused Android diagnostics: CPU, GPU, battery, RAM, storage, display, sensors, cameras, and optional network latency — all on-device. Includes a hands-on phone checkup and **signed checkup certificates** for buying and selling used phones.
 
 **No accounts. No analytics SDKs. No cloud upload of reports.**
 
@@ -11,11 +11,20 @@ Privacy-focused Android diagnostics: CPU, GPU, battery, RAM, storage, display, s
 
 | Overview | CPU / SoC | Battery | Sensors | More |
 |:--:|:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/01-overview.jpg" alt="Overview screen showing device model, Android version, board, bootloader, uptime and kernel" width="170" /> | <img src="docs/screenshots/02-cpu.jpg" alt="CPU screen showing processor, architecture, frequency range and live per-core clocks" width="170" /> | <img src="docs/screenshots/03-battery.jpg" alt="Battery screen showing charge level, health, temperature, voltage and thermal zones" width="170" /> | <img src="docs/screenshots/04-sensors.jpg" alt="Sensors screen listing cameras with hardware level, pixel array and aperture" width="170" /> | <img src="docs/screenshots/05-more.jpg" alt="More screen showing report share, save and copy actions" width="170" /> |
+| <img src="docs/screenshots/01-overview.jpg" alt="Overview screen with the overall health score, quick buttons for checkup, speed tests and privacy, and device details" width="170" /> | <img src="docs/screenshots/02-cpu.jpg" alt="CPU screen showing chip, core types, topology, frequency range and instruction-set features" width="170" /> | <img src="docs/screenshots/03-battery.jpg" alt="Battery screen showing charge level, charging state, time to full, temperature and voltage" width="170" /> | <img src="docs/screenshots/04-sensors.jpg" alt="Sensors screen listing fitted standard sensors and camera details" width="170" /> | <img src="docs/screenshots/05-more.jpg" alt="More screen listing diagnostics and the Phone checkup and Checkup certificate entries" width="170" /> |
 
-Captured on a Galaxy Z Flip4 running Android 16.
+| Phone checkup | Checkup certificate | Certificate PDF |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/06-checkup.jpg" alt="Phone checkup with 18 hands-on tests and a passed / failed summary" width="170" /> | <img src="docs/screenshots/07-certificate.jpg" alt="Certificate ready, with a verification code and every check passed, including made by an official release of this app" width="170" /> | <img src="docs/screenshots/08-certificate-pdf.jpg" alt="One-page PDF certificate with health score, condition, checkup results and verification code" width="240" /> |
+
+Captured on a Galaxy Z Flip4 running Android 16, release 1.7.0.
 
 ## Features
+
+**Selling or buying a used phone**
+- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones, back and front camera (via the system camera app, no camera permission), Wi-Fi, Bluetooth and a 10-minute screen-on battery drain test; results go into reports
+- **Checkup certificate** — a one-page PDF for the buyer plus a signed file; the phone's secure hardware signs it and Android's key attestation proves it came from the official app on a phone running its maker's software, unedited. Check any certificate offline under More → Checkup certificate
+- **Shop mode** (off by default) — your shop name, contact line and logo on certificates, a stock label per phone, and a CSV list of every phone you certify; certificates made on customers' phones can be checked and added to the list on the shop's own phone, and re-issued under the shop's branding
 
 **Device and hardware**
 - **Overview** — model, Android version, security patch, fingerprint, board, bootloader, kernel, uptime
@@ -37,16 +46,15 @@ Captured on a Galaxy Z Flip4 running Android 16.
 
 **Privacy**
 - **Privacy audit** — which apps hold camera, microphone, location, contacts, SMS and other sensitive permissions, and which have accessibility, keyboard, notification or device-admin access; apps that were not installed from a store, have no launcher icon or run unrestricted in the background are marked; a summary card says how many things are worth a look
-- **Device checks** — screen lock, encryption, debugging, VPN, Private DNS, user-installed CA certificates (can intercept "secure" traffic), organisation management / work profile, open Wi-Fi
+- **Device checks** — screen lock, encryption, bootloader, patch age, USB / wireless debugging, VPN, Private DNS, location services, user-installed CA certificates (can intercept "secure" traffic), organisation management / work profile, open Wi-Fi
 - **With Shizuku or root** — which apps can draw over other apps, install apps or read usage, and which used the camera, microphone or location in the last 7 days
-- **Device checks** — screen lock, encryption, bootloader, patch age, USB / wireless debugging, VPN, Private DNS, location services at a glance
 - **Redacted reports** (on by default) — exports leave out fingerprint, bootloader, baseband, build host and app paths; no report ever contains an IP address
-- **No network by default** — the latency check and the speed test are both off until you turn them on; with both off the app opens no connections at all
+- **No network by default** — the latency check, the speed test and the update check are all off until you turn them on; with them off the app opens no connections at all
 - **Offline build** — a second APK with no `INTERNET` permission, so Android itself stops it sending anything
 - **Network activity** — lists every connection the app has made (time, host, bytes); memory only
 - **Tracker scan** — finds 30+ known ad / analytics SDKs in your installed apps, on the phone
 - **Permission changes** (opt-in) — shows which apps gained or lost sensitive access since the last audit
-- **Encrypted storage** — the log, history and permission list are encrypted with a key held in the Android Keystore
+- **Encrypted storage** — the log, history, permission list and shop list are encrypted with a key held in the Android Keystore
 - **App lock** (optional) — fingerprint, face or screen lock to open the app
 - **Log retention** — keep the log 1, 7 (default) or 30 days; **Delete all stored data** in one tap
 - **Hide network addresses** (on by default) — IPs, DNS servers, Wi-Fi name and carrier stay masked on screen until tapped
@@ -57,12 +65,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **Signing fingerprint** in About, to check your copy came from this project
 - **Check for updates** (off by default, full build only) — once a day at most, asks GitHub for the latest release tag; nothing about the phone is sent
 
-**Selling or buying a used phone**
-- **Checkup certificate** — a one-page PDF for the buyer plus a signed file; the phone's secure hardware signs it and Android's key attestation proves it came from the official app on a phone running its maker's software, unedited. Check any certificate offline under More → Checkup certificate
-- **Shop mode** (off by default) — your shop name, contact line and logo on certificates, a stock label per phone, and a CSV list of every phone you certify; certificates made on customers' phones can be checked and added to the list on the shop's own phone, and re-issued under the shop's branding
-
 **Tools**
-- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones, back and front camera (via the system camera app, no camera permission), Wi-Fi, Bluetooth and a 10-minute screen-on battery drain test; results go into reports
 - **Crashes and restarts** (Shizuku / root) — app crashes, ANRs, system restarts and kernel entries from the last 7 days
 - **Health score** — 0–100 with every deduction listed (battery wear, storage, flash wear, heat, patch age, checkup failures), plus a saved baseline to compare against later
 - **Speed tests** — CPU score (single / multi-core), memory bandwidth, storage speed, GPU stress test with throttling, charging power over a minute (spots bad cables)
@@ -84,11 +87,11 @@ Captured on a Galaxy Z Flip4 running Android 16.
 
 See **[PRIVACY.md](PRIVACY.md)**.
 
-Short version: everything stays on the device. The app makes no network connections unless you turn on the latency check or the speed test in Settings (both off by default). The offline APK cannot connect at all. The app asks for no camera, microphone, location, contacts or phone permissions.
+Short version: everything stays on the device. The app makes no network connections unless you turn on the latency check, the speed test or the update check in Settings (all off by default). The offline APK cannot connect at all. The app asks for no camera, microphone, location, contacts or phone permissions. Certificates are made only when you tap Create and go only where you send them.
 
 ## Download
 
-**[Latest release](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases/latest)** — grab `PhoneDiagnostic-vX.Y.Z.apk`, or `…-offline.apk` for the build with no internet permission (no latency check or internet speed test). Allow install from unknown sources when prompted.
+**[Latest release](https://github.com/ScoobyDouche/PhoneDiagnosticTool/releases/latest)** — grab `PhoneDiagnostic-vX.Y.Z.apk`, or `…-offline.apk` for the build with no internet permission (no latency check, internet speed test or update check). Allow install from unknown sources when prompted.
 
 Release signing certificate SHA-256 (compare with More → About in the app, or `apksigner verify --print-certs`):
 
@@ -146,7 +149,7 @@ CI runs tests, lint and the debug/release APK builds on every push and pull requ
 
 | Permission | Why |
 |------------|-----|
-| `INTERNET` | Optional latency check and on-demand speed test only (not in the offline build) |
+| `INTERNET` | Optional latency check, on-demand speed test and opt-in update check only (not in the offline build) |
 | `ACCESS_NETWORK_STATE` | Detect connection type; DNS and link details |
 | `ACCESS_WIFI_STATE` | Wi-Fi link speed, band, signal |
 | `VIBRATE` | Vibration hardware check under Tools |
@@ -160,16 +163,18 @@ CI runs tests, lint and the debug/release APK builds on every push and pull requ
 | `RECEIVE_BOOT_COMPLETED` | Resume the background monitor after a reboot, only if it was on |
 | `moe.shizuku.manager.permission.API_V23` | Optional elevated access via Shizuku (off by default) |
 
-Camera and sensors use system APIs without requesting the CAMERA permission (characteristics only; no capture).
+Camera details and sensors use system APIs without requesting the CAMERA permission. The checkup's camera tests hand off to the phone's own camera app, which takes the photo; this app only shows the small preview it hands back and then discards it.
 
 ## Tech
 
 - Kotlin · Jetpack Compose · Material 3
 - ViewModel + StateFlow
+- Checkup certificates: Android Keystore key attestation (P-384), verified offline against Google's attestation roots
+- English, Spanish, Portuguese (Brazil), French and German
 - Min SDK 26 · Target / compile SDK 35
 - Version **1.7.0**
 
-Diagnostics stay on-device only: a rotating log and 24 h metric history live in internal storage. The app opts out of Android cloud backup and device transfer (`allowBackup="false"`).
+Diagnostics stay on-device only: a rotating log, 24 h metric history and the checkup results live in internal storage. The app opts out of Android cloud backup and device transfer (`allowBackup="false"`).
 
 ## License
 

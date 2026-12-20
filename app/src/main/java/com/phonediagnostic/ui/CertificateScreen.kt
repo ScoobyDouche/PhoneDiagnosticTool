@@ -20,7 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableChart
@@ -323,7 +323,7 @@ private fun CheckList(result: VerificationResult, compact: Boolean) {
                 val (icon, tint) = when (check.ok) {
                     true -> Icons.Filled.CheckCircle to Good
                     false -> Icons.Filled.Error to if (check.kind == VerificationCheck.Kind.GENUINE_APP && check.detail == "DEVELOPMENT") Warn else Bad
-                    null -> Icons.Filled.HelpOutline to MaterialTheme.colorScheme.onSurfaceVariant
+                    null -> Icons.AutoMirrored.Filled.HelpOutline to MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
