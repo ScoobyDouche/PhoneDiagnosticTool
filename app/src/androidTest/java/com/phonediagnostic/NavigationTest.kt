@@ -48,6 +48,22 @@ class NavigationTest {
     }
 
     @Test
+    fun newCheckupTestsOpen() {
+        openMoreItem(R.string.more_checkup)
+        for (id in listOf(R.string.checkup_drain, R.string.checkup_camera_back, R.string.checkup_wifi)) {
+            rule.onNode(hasScrollAction()).performScrollToNode(hasText(text(id)))
+            rule.onNodeWithText(text(id)).performClick()
+            rule.waitForIdle()
+            rule.onNodeWithText(text(R.string.checkup_skip), substring = true).assertExists()
+            rule.activity.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.checkup_drain)))
+        rule.onNodeWithText(text(R.string.checkup_drain)).performClick()
+        rule.onNodeWithText(text(R.string.checkup_drain_start)).assertExists()
+    }
+
+    @Test
     fun everyMainTabOpens() {
         for (tab in listOf(R.string.tab_cpu, R.string.tab_battery, R.string.tab_sensors, R.string.tab_more, R.string.tab_overview)) {
             rule.onNodeWithText(text(tab)).performClick()

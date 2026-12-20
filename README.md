@@ -59,10 +59,10 @@ Captured on a Galaxy Z Flip4 running Android 16.
 
 **Selling or buying a used phone**
 - **Checkup certificate** — a one-page PDF for the buyer plus a signed file; the phone's secure hardware signs it and Android's key attestation proves it came from the official app on a phone running its maker's software, unedited. Check any certificate offline under More → Checkup certificate
-- **Shop mode** (off by default) — your shop name, contact line and logo on certificates, a stock label per phone, and a CSV list of every phone you certify
+- **Shop mode** (off by default) — your shop name, contact line and logo on certificates, a stock label per phone, and a CSV list of every phone you certify; certificates made on customers' phones can be checked and added to the list on the shop's own phone, and re-issued under the shop's branding
 
 **Tools**
-- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones; results go into reports
+- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones, back and front camera (via the system camera app, no camera permission), Wi-Fi, Bluetooth and a 10-minute screen-on battery drain test; results go into reports
 - **Crashes and restarts** (Shizuku / root) — app crashes, ANRs, system restarts and kernel entries from the last 7 days
 - **Health score** — 0–100 with every deduction listed (battery wear, storage, flash wear, heat, patch age, checkup failures), plus a saved baseline to compare against later
 - **Speed tests** — CPU score (single / multi-core), memory bandwidth, storage speed, GPU stress test with throttling, charging power over a minute (spots bad cables)
@@ -78,7 +78,7 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - Vibration check, background monitor with a rotating log (5000 lines)
 - **Reports** — share as text / JSON / file, save, or copy
 - **Elevated access** (optional, off by default) — Shizuku or root for fuel-gauge health, per-core clocks, flash wear, wakeup sources and the system process list
-- Theme: system / light / dark; English and Spanish (per-app language on Android 13+)
+- Theme: system / light / dark; English, Spanish, Portuguese (Brazil), French and German (per-app language on Android 13+)
 
 ## Privacy
 

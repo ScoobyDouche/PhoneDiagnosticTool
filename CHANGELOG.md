@@ -32,7 +32,15 @@ connects or stores something is off until you turn it on.
   explanation and what to do.
 - **GPU stress test** on the Speed tests screen: a minute of heavy graphics
   load, with sustained performance and temperature.
-- **Spanish** translation of the whole app (machine-assisted; corrections
+- **Shop mode on the shop's phone**: a certificate made on a customer's phone
+  and checked on the shop's phone can be added to the shop's list (with the
+  shop's own reference) and re-issued as a PDF in the shop's branding. The
+  signed file is passed on unchanged, so the verification code still matches.
+- **Five more checkup tests**: back and front camera (through the phone's own
+  camera app, so still no camera permission), Wi-Fi, Bluetooth, and a
+  10-minute screen-on battery drain test whose %/hour goes on the certificate.
+- **Portuguese (Brazil), French and German** translations.
+- **Spanish** translation of the whole app (all translations machine-assisted; corrections
   welcome). On Android 13+ the language can be chosen for this app alone in
   system Settings → Apps → Phone Diagnostic → Language. Exported reports stay
   in English so they read the same for anyone.

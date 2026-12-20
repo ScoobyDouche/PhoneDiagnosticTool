@@ -160,6 +160,14 @@ then it cannot tell whether the report is still there; rather than risk wiping
 something you copied since, it clears the report the next time you return to
 the app.
 
+## Camera test in the Phone checkup
+
+The camera checks open the phone's own camera app. That app takes the photo
+and hands back a small preview, which this app shows so you can judge it and
+then discards: it is kept in memory only and never saved, shared or put in a
+report. This app still has no camera permission. Whether the camera app also
+keeps its own copy depends on that app; most do not for this kind of request.
+
 ## Checkup certificates
 
 A **checkup certificate** (More → Checkup certificate) is made only when you
