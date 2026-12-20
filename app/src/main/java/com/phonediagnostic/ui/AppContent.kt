@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Dashboard
@@ -162,6 +163,11 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // Main tabs sit above the bottom bar, which handles the system
+                // navigation bar itself. Detail screens have no bottom bar, so
+                // without this their last buttons (the checkup's Skip, for one)
+                // ended up underneath the system navigation bar.
+                .then(if (screen.isMainTab()) Modifier else Modifier.navigationBarsPadding())
         ) {
             // Each screen's scroll position (rememberLazyListState /
             // rememberScrollState are saveable) is kept per screen, so
