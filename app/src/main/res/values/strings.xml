@@ -1200,4 +1200,16 @@
     <string name="health_explain_patch_very_old">This phone has not had a security update for over a year, so known security holes stay open. It is fine for light use, but avoid banking on it if no update is available.</string>
     <string name="health_explain_checkup_failures">One or more hands-on tests in the phone checkup failed (for example a speaker, button or sensor). Open the checkup to see which, and run it again to rule out a mistake.</string>
     <string name="health_explain_battery_unknown">This phone does not let apps read battery wear directly, so it is not counted in the score. Charge from below 50% to above 70% with this app open (or the background monitor on) and it measures the real capacity itself.</string>
+
+    <!-- GPU stress test -->
+    <string name="bench_gpu_title">GPU stress test</string>
+    <string name="bench_gpu_body">One minute of heavy graphics work, drawn offscreen. Shows how fast the GPU renders and whether it slows down as it heats up.</string>
+    <string name="bench_gpu_now">Now</string>
+    <string name="bench_gpu_fps">%1$.1f fps</string>
+    <string name="bench_gpu_peak">Best 5 s</string>
+    <string name="bench_gpu_end">Last 5 s</string>
+    <string name="bench_gpu_sustained">Sustained</string>
+    <string name="bench_gpu_temp">Battery temperature</string>
+    <string name="bench_gpu_ok">Held its speed: little or no thermal throttling.</string>
+    <string name="bench_gpu_throttled">Slowed down noticeably as it warmed up (thermal throttling). Normal for thin phones under long heavy load.</string>
 </resources>
