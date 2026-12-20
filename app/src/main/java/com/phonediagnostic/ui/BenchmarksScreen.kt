@@ -68,6 +68,10 @@ fun BenchmarksScreen(
     var charge by remember { mutableStateOf<ChargingTester.Result?>(null) }
     var chargeError by remember { mutableStateOf<String?>(null) }
 
+    var gpuFps by remember { mutableStateOf(listOf<Float>()) }
+    var gpu by remember { mutableStateOf<com.phonediagnostic.data.GpuStressTester.Result?>(null) }
+    var gpuError by remember { mutableStateOf<String?>(null) }
+
     val idle = busy == null && !loadTesting
 
     fun runTest(name: String, block: suspend () -> Unit) {
@@ -229,6 +233,55 @@ fun BenchmarksScreen(
                                         chargeSecond = second
                                     }
                                     if (charge == null) chargeError = context.getString(R.string.bench_charge_no_data)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "gpu") {
+                InfoCard(title = stringResource(R.string.bench_gpu_title)) {
+                    Column {
+                        Hint(stringResource(R.string.bench_gpu_body))
+                        if (gpuFps.size >= 2) {
+                            Spacer(Modifier.height(6.dp))
+                            Sparkline(values = gpuFps, minValue = 0f, modifier = Modifier.fillMaxWidth().height(56.dp))
+                        }
+                        if (busy == "gpu") {
+                            gpuFps.lastOrNull()?.let {
+                                InfoRow(stringResource(R.string.bench_gpu_now), stringResource(R.string.bench_gpu_fps, it))
+                            }
+                        }
+                        gpu?.let { r ->
+                            Spacer(Modifier.height(8.dp))
+                            InfoRow(stringResource(R.string.bench_gpu_peak), stringResource(R.string.bench_gpu_fps, r.peakFps))
+                            InfoRow(stringResource(R.string.bench_gpu_end), stringResource(R.string.bench_gpu_fps, r.endFps))
+                            InfoRow(stringResource(R.string.bench_gpu_sustained), "${r.sustainedPercent}%")
+                            if (r.startTempC != null && r.endTempC != null) {
+                                InfoRow(stringResource(R.string.bench_gpu_temp), String.format(java.util.Locale.getDefault(), "%.1f → %.1f °C", r.startTempC, r.endTempC))
+                            }
+                            Hint(stringResource(if (r.sustainedPercent >= 70) R.string.bench_gpu_ok else R.string.bench_gpu_throttled))
+                        }
+                        gpuError?.let { ErrorText(it) }
+                        Spacer(Modifier.height(12.dp))
+                        RunButton(busy == "gpu", idle) {
+                            gpuError = null; gpu = null; gpuFps = emptyList()
+                            runTest("gpu") {
+                                try {
+                                    gpu = com.phonediagnostic.data.GpuStressTester.run(
+                                        durationSec = 60,
+                                        batteryTempC = {
+                                            context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                                                ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+                                                ?.takeIf { it != Int.MIN_VALUE }?.div(10f)
+                                        },
+                                        onSecond = { _, fps -> gpuFps = gpuFps + fps }
+                                    )
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    gpuError = e.message ?: e.javaClass.simpleName
                                 }
                             }
                         }

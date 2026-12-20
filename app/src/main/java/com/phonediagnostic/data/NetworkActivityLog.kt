@@ -14,7 +14,7 @@ data class NetworkActivity(
     val ok: Boolean,
     val note: String? = null
 ) {
-    enum class Purpose { LATENCY, SPEED_TEST }
+    enum class Purpose { LATENCY, SPEED_TEST, UPDATE_CHECK }
 }
 
 /**
@@ -22,8 +22,8 @@ data class NetworkActivity(
  * themselves that nothing else goes out. Held in memory only: it is gone when
  * the app process ends, and is never written to disk or put in reports.
  *
- * Every place that opens a socket must record here; there are two
- * (DeviceInfoCollector's latency probe and NetworkSpeedTester).
+ * Every place that opens a socket must record here; there are three
+ * (DeviceInfoCollector's latency probe, NetworkSpeedTester and UpdateChecker).
  */
 object NetworkActivityLog {
     private const val MAX = 300

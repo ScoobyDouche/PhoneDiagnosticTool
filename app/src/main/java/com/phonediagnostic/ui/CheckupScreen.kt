@@ -57,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -94,6 +96,11 @@ fun checkupTitle(test: CheckupTest): Int = when (test) {
     CheckupTest.MOTION -> R.string.checkup_motion
     CheckupTest.CHARGING -> R.string.checkup_charging
     CheckupTest.HEADPHONES -> R.string.checkup_headphones
+    CheckupTest.CAMERA_BACK -> R.string.checkup_camera_back
+    CheckupTest.CAMERA_FRONT -> R.string.checkup_camera_front
+    CheckupTest.WIFI -> R.string.checkup_wifi
+    CheckupTest.BLUETOOTH -> R.string.checkup_bluetooth
+    CheckupTest.BATTERY_DRAIN -> R.string.checkup_drain
 }
 
 @StringRes
@@ -111,6 +118,11 @@ private fun checkupHint(test: CheckupTest): Int = when (test) {
     CheckupTest.MOTION -> R.string.checkup_motion_hint
     CheckupTest.CHARGING -> R.string.checkup_charging_hint
     CheckupTest.HEADPHONES -> R.string.checkup_headphones_hint
+    CheckupTest.CAMERA_BACK -> R.string.checkup_camera_back_hint
+    CheckupTest.CAMERA_FRONT -> R.string.checkup_camera_front_hint
+    CheckupTest.WIFI -> R.string.checkup_wifi_hint
+    CheckupTest.BLUETOOTH -> R.string.checkup_bluetooth_hint
+    CheckupTest.BATTERY_DRAIN -> R.string.checkup_drain_hint
 }
 
 @StringRes
@@ -132,7 +144,9 @@ fun CheckupScreen(
     onResult: (CheckupTest, CheckStatus) -> Unit,
     onCaptureVolumeKeys: (Boolean) -> Unit,
     onReset: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    drainPerHour: Float? = null,
+    onDrainMeasured: (Float?) -> Unit = {}
 ) {
     var active by rememberSaveable { mutableStateOf<CheckupTest?>(null) }
     val finish: (CheckStatus?) -> Unit = { status ->
@@ -152,7 +166,7 @@ fun CheckupScreen(
                 else -> DisplayColorTest(finish)
             }
         } else {
-            InlineTest(current, volumeKeysSeen, onCaptureVolumeKeys, finish)
+            InlineTest(current, volumeKeysSeen, onCaptureVolumeKeys, finish, drainPerHour, onDrainMeasured)
         }
         return
     }
@@ -443,7 +457,9 @@ private fun InlineTest(
     test: CheckupTest,
     volumeKeysSeen: Set<Int>,
     onCaptureVolumeKeys: (Boolean) -> Unit,
-    finish: (CheckStatus?) -> Unit
+    finish: (CheckStatus?) -> Unit,
+    drainPerHour: Float? = null,
+    onDrainMeasured: (Float?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -508,6 +524,29 @@ private fun InlineTest(
                     check = { CheckupHardware.headphonesConnected(context) },
                     finish = finish
                 )
+                CheckupTest.CAMERA_BACK -> CameraPanel(front = false) { status = it }
+                CheckupTest.CAMERA_FRONT -> CameraPanel(front = true) { status = it }
+                CheckupTest.WIFI -> {
+                    SettingsButton(android.provider.Settings.ACTION_WIFI_SETTINGS, R.string.checkup_open_wifi)
+                    PollPanel(
+                        seenLabel = stringResource(R.string.checkup_wifi_seen),
+                        check = { CheckupHardware.wifiConnected(context) },
+                        finish = finish
+                    )
+                }
+                CheckupTest.BLUETOOTH -> {
+                    if (!CheckupHardware.hasBluetooth(context)) {
+                        Text(stringResource(R.string.checkup_no_sensor), color = MaterialTheme.colorScheme.error)
+                    } else {
+                        SettingsButton(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, R.string.checkup_open_bluetooth)
+                        PollPanel(
+                            seenLabel = stringResource(R.string.checkup_bluetooth_seen),
+                            check = { CheckupHardware.bluetoothOn(context) },
+                            finish = finish
+                        )
+                    }
+                }
+                CheckupTest.BATTERY_DRAIN -> DrainPanel(drainPerHour, onDrainMeasured, finish)
                 else -> Unit
             }
 
@@ -643,4 +682,138 @@ private fun PollPanel(seenLabel: String, check: () -> Boolean, finish: (CheckSta
         finish(CheckStatus.PASS)
     }
     SeenRow(seenLabel, seen)
+}
+
+@Composable
+private fun SettingsButton(action: String, label: Int) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = {
+        runCatching { context.startActivity(android.content.Intent(action)) }
+    }) { Text(stringResource(label)) }
+}
+
+/**
+ * Opens the phone's own camera app for one photo. The camera app does the
+ * capturing, so this app needs no camera permission; the small preview it
+ * hands back is shown so the person can judge it, and kept in memory only.
+ */
+@Composable
+private fun CameraPanel(front: Boolean, onError: (String) -> Unit) {
+    val context = LocalContext.current
+    var preview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        @Suppress("DEPRECATION")
+        val bmp = result.data?.extras?.get("data") as? android.graphics.Bitmap
+        if (result.resultCode == android.app.Activity.RESULT_OK && bmp != null) preview = bmp
+    }
+    Button(onClick = {
+        val intent = android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            if (front) {
+                // Not standard, but honoured by most camera apps.
+                putExtra("android.intent.extras.CAMERA_FACING", 1)
+                putExtra("android.intent.extras.LENS_FACING_FRONT", 1)
+                putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+            }
+        }
+        try {
+            launcher.launch(intent)
+        } catch (_: Exception) {
+            onError(context.getString(R.string.checkup_no_camera_app))
+        }
+    }) { Text(stringResource(R.string.checkup_open_camera)) }
+    preview?.let { bmp ->
+        androidx.compose.foundation.Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(180.dp)
+        )
+        Text(stringResource(R.string.checkup_camera_question), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * Ten minutes unplugged with the screen on, measuring how fast the battery
+ * drops. Keeps the screen awake while it runs; can be stopped after three
+ * minutes for a rougher figure.
+ */
+@Composable
+private fun DrainPanel(previous: Float?, onMeasured: (Float?) -> Unit, finish: (CheckStatus?) -> Unit) {
+    val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    var running by remember { mutableStateOf(false) }
+    var elapsedSec by remember { mutableStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf(previous) }
+    val total = 600
+    var stopEarly by remember { mutableStateOf(false) }
+    // Set when a measurement finishes; shown for a moment, then recorded.
+    var outcome by remember { mutableStateOf<CheckStatus?>(null) }
+    LaunchedEffect(outcome) {
+        val verdict = outcome ?: return@LaunchedEffect
+        delay(2500)
+        finish(verdict)
+    }
+
+    if (running) {
+        DisposableEffect(Unit) {
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = false }
+        }
+        LaunchedEffect(Unit) {
+            val (levelStart, counterStart) = CheckupHardware.batterySnapshot(context)
+            val start = android.os.SystemClock.elapsedRealtime()
+            while (elapsedSec < total && !stopEarly) {
+                delay(1000)
+                elapsedSec = ((android.os.SystemClock.elapsedRealtime() - start) / 1000).toInt()
+                if (CheckupHardware.isPlugged(context)) {
+                    error = context.getString(R.string.checkup_drain_plugged)
+                    running = false
+                    return@LaunchedEffect
+                }
+            }
+            val (levelEnd, counterEnd) = CheckupHardware.batterySnapshot(context)
+            val rate = CheckupResults.drainPerHour(
+                levelStart, levelEnd, counterStart, counterEnd,
+                android.os.SystemClock.elapsedRealtime() - start
+            )
+            result = rate
+            onMeasured(rate)
+            if (rate != null) {
+                outcome = if (rate <= CheckupResults.DRAIN_FAIL_PER_HOUR) CheckStatus.PASS else CheckStatus.FAIL
+            } else {
+                error = context.getString(R.string.checkup_drain_no_data)
+            }
+            // Last: this effect lives inside `if (running)`, so clearing the
+            // flag cancels it. The verdict is delivered by the effect below.
+            running = false
+        }
+        LinearProgressIndicator(progress = { elapsedSec / total.toFloat() }, modifier = Modifier.fillMaxWidth())
+        Text(
+            stringResource(R.string.checkup_drain_progress, elapsedSec / 60, elapsedSec % 60),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (elapsedSec >= 180) {
+            OutlinedButton(onClick = { stopEarly = true }) { Text(stringResource(R.string.checkup_drain_stop)) }
+        }
+    } else {
+        result?.let {
+            Text(
+                stringResource(R.string.checkup_drain_result, it),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        Button(onClick = {
+            error = null
+            if (CheckupHardware.isPlugged(context)) {
+                error = context.getString(R.string.checkup_drain_unplug)
+            } else {
+                elapsedSec = 0
+                stopEarly = false
+                running = true
+            }
+        }) { Text(stringResource(R.string.checkup_drain_start)) }
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 }

@@ -788,7 +788,7 @@
     <string name="battery_measured_of_design">%1$d mAh (%2$d%% of %3$d)</string>
     <string name="battery_mah">%1$d mAh</string>
     <string name="battery_measured_note">Worked out from how much charge went in over the last %1$d%% of a real charge. Wider charges are more accurate; a charge from below 30%% to full is best.</string>
-    <string name="battery_measured_pending">Charge the phone by 20% or more with this app open or the background monitor on, and the real capacity of the battery will be measured.</string>
+    <string name="battery_measured_pending" formatted="false">Charge the phone by 20% or more with this app open or the background monitor on, and the real capacity of the battery will be measured.</string>
     <string name="tools_storage_random_write">Random 4 KB write (synced)</string>
     <string name="tools_storage_iops">%1$.0f IOPS</string>
     <string name="network_section_checks">Connectivity checks</string>
@@ -1027,7 +1027,7 @@
     <string name="trackers_show_all">Show all %1$d</string>
     <string name="trackers_show_less">Show fewer</string>
     <string name="settings_network_heading">Network</string>
-    <string name="settings_network_intro">Both are off by default. With both off the app opens no network connections at all; Network activity lists any it does.</string>
+    <string name="settings_network_intro">All of these are off by default. With them off the app opens no network connections at all; Network activity lists any it does.</string>
     <string name="settings_speed_title">Internet speed test</string>
     <string name="settings_speed_description">Allows the speed test on the Network screen. It runs only when you tap it, and sends only filler data.</string>
     <string name="settings_speed_server">Speed test server</string>
@@ -1044,7 +1044,7 @@
     <string name="settings_netlog_link">Network activity</string>
     <string name="settings_wipe_button">Delete all stored data</string>
     <string name="settings_wipe_title">Delete all stored data?</string>
-    <string name="settings_wipe_body">Deletes the log, history, health baseline, checkup results, battery capacity measurement, flash wear history, permission list and any exported report. Settings are kept.</string>
+    <string name="settings_wipe_body">Deletes the log, history, health baseline, checkup results, battery capacity measurement, flash wear history, permission list, shop list and any exported report. Settings are kept.</string>
     <string name="settings_wipe_confirm">Delete</string>
     <string name="settings_wipe_done">All stored data deleted</string>
     <string name="tools_open_benchmarks">Speed tests: CPU, memory, storage, charging</string>
@@ -1057,4 +1057,195 @@
     <string name="quick_speed">Speed tests</string>
     <string name="quick_privacy">Privacy audit</string>
     <string name="quick_network">Network</string>
+
+    <!-- Checkup certificate -->
+    <string name="more_certificate">Checkup certificate</string>
+    <string name="more_certificate_sub">Signed PDF for selling a phone; check someone else\'s</string>
+    <string name="cert_title">Checkup certificate</string>
+    <string name="cert_intro">A one-page PDF of this phone\'s condition for a buyer, with a signed file that proves it was made by this app on this phone and has not been edited since.</string>
+    <string name="cert_checkup_progress">Phone checkup: %1$d of %2$d tests done</string>
+    <string name="cert_checkup_hint">Run the phone checkup first so the certificate lists every test.</string>
+    <string name="cert_open_checkup">Open phone checkup</string>
+    <string name="cert_label">Label (optional)</string>
+    <string name="cert_label_hint">Stock number or note, printed on the certificate</string>
+    <string name="cert_create">Create certificate</string>
+    <string name="cert_creating">Signing with the phone\'s secure hardware…</string>
+    <string name="cert_no_report">Waiting for the first reading of this phone…</string>
+    <string name="cert_made">Certificate ready</string>
+    <string name="cert_code">Verification code %1$s</string>
+    <string name="cert_share">Share PDF + file</string>
+    <string name="cert_save_pdf">Save PDF</string>
+    <string name="cert_save_file">Save signed file</string>
+    <string name="cert_unsigned">Not signed: %1$s. The PDF can still be shared, but nobody can verify it.</string>
+    <string name="cert_share_subject">Phone checkup certificate</string>
+    <string name="cert_share_chooser">Share certificate</string>
+    <string name="cert_send_both">Send the buyer both files: the PDF to read and the signed file to verify.</string>
+    <string name="cert_verify_title">Check a certificate</string>
+    <string name="cert_verify_intro">Got a certificate from a seller? Open the signed file (…-certificate.json) that came with the PDF. Everything is checked on this phone, offline.</string>
+    <string name="cert_verify_open">Open certificate file</string>
+    <string name="cert_verify_clear">Clear</string>
+    <string name="cert_verdict_trusted">Genuine and unedited</string>
+    <string name="cert_verdict_caution">Genuine, with warnings</string>
+    <string name="cert_verdict_invalid">Not valid</string>
+    <string name="cert_verdict_trusted_sub">Made by the official app in this phone\'s secure hardware. Compare the code with the PDF.</string>
+    <string name="cert_verdict_caution_sub">The file has not been edited, but read the warnings below before relying on it.</string>
+    <string name="cert_verdict_invalid_sub">This file was edited, damaged, or not made by this app. Do not rely on it.</string>
+    <string name="cert_check_format">Readable certificate file</string>
+    <string name="cert_check_signature">Contents match their signature</string>
+    <string name="cert_check_chain">Certificate chain intact</string>
+    <string name="cert_check_root">Chain ends at Google\'s attestation root</string>
+    <string name="cert_check_challenge">Key was made for these exact contents</string>
+    <string name="cert_check_hardware">Key held in secure hardware</string>
+    <string name="cert_check_boot">Phone ran its maker\'s signed software</string>
+    <string name="cert_check_locked">Bootloader locked</string>
+    <string name="cert_check_app">Made by an official release of this app</string>
+    <string name="cert_check_app_dev">Made by a development build</string>
+    <string name="cert_check_unknown">Could not be checked</string>
+    <string name="cert_revocation_note">Checked offline. Google\'s list of withdrawn device keys is online only, so a phone with a leaked key could still pass.</string>
+    <string name="cert_summary_device">%1$s %2$s · Android %3$s</string>
+    <string name="cert_summary_made">Made %1$s</string>
+    <string name="cert_summary_score">Health %1$d/100 · battery %2$s · checkup %3$d passed, %4$d failed</string>
+    <string name="cert_summary_shop">From %1$s</string>
+    <string name="cert_summary_label">Label: %1$s</string>
+    <string name="cert_unknown">unknown</string>
+    <string name="cert_file_unreadable">That file could not be read.</string>
+    <string name="cert_pdf_title">Phone Health Certificate</string>
+    <string name="cert_pdf_subtitle">Made on the phone with Phone Diagnostic Tool</string>
+    <string name="cert_pdf_android">Android %1$s · security patch %2$s</string>
+    <string name="cert_pdf_created">Checked %1$s</string>
+    <string name="cert_pdf_score_label">HEALTH SCORE</string>
+    <string name="cert_pdf_section_condition">Condition</string>
+    <string name="cert_pdf_battery_health">Battery health</string>
+    <string name="cert_pdf_battery_cycles">Charge cycles</string>
+    <string name="cert_pdf_battery_capacity">Capacity (measured / design)</string>
+    <string name="cert_pdf_battery_condition">Battery condition</string>
+    <string name="cert_pdf_storage">Storage</string>
+    <string name="cert_pdf_flash_wear">Flash wear</string>
+    <string name="cert_pdf_bootloader">Bootloader</string>
+    <string name="cert_pdf_locked">Locked</string>
+    <string name="cert_pdf_unlocked">Unlocked</string>
+    <string name="cert_pdf_encryption">Encryption</string>
+    <string name="cert_pdf_not_readable">Not readable</string>
+    <string name="cert_pdf_section_checkup">Hands-on checkup · %1$d passed, %2$d failed</string>
+    <string name="cert_pdf_pass">Pass</string>
+    <string name="cert_pdf_fail">Fail</string>
+    <string name="cert_pdf_skipped">Skipped</string>
+    <string name="cert_pdf_not_tested">Not tested</string>
+    <string name="cert_pdf_section_score">Score breakdown</string>
+    <string name="cert_pdf_not_checked">Not counted in the score: %1$s</string>
+    <string name="cert_pdf_no_deductions">No problems found.</string>
+    <string name="cert_pdf_section_verify">Verification</string>
+    <string name="cert_pdf_code">Code %1$s</string>
+    <string name="cert_pdf_hw_key">Hardware-signed</string>
+    <string name="cert_pdf_verified_boot">Verified boot</string>
+    <string name="cert_pdf_official_app">Official app</string>
+    <string name="cert_pdf_yes">yes</string>
+    <string name="cert_pdf_no">no</string>
+    <string name="cert_pdf_how_to_verify">To check it: install Phone Diagnostic Tool from github.com/ScoobyDouche/PhoneDiagnosticTool, open More → Checkup certificate → Open certificate file, and pick the signed file that came with this PDF. The code shown there must match the code above.</string>
+    <string name="cert_pdf_unsigned">This certificate is not signed and cannot be verified.</string>
+    <string name="cert_pdf_footer">Phone Diagnostic Tool %1$s · This records what the phone reported at the time shown. It is not a warranty.</string>
+
+    <!-- Shop mode -->
+    <string name="settings_section_shop">Shop mode</string>
+    <string name="shop_mode_title">Shop mode</string>
+    <string name="shop_mode_description">For shops and resellers: your name and logo on certificates, and a list of every phone you certify, exportable as a spreadsheet.</string>
+    <string name="shop_name">Shop name</string>
+    <string name="shop_contact">Contact line (phone, website or address)</string>
+    <string name="shop_logo">Logo</string>
+    <string name="shop_logo_pick">Choose logo</string>
+    <string name="shop_logo_change">Change logo</string>
+    <string name="shop_logo_remove">Remove</string>
+    <string name="shop_logo_set">Logo set</string>
+    <string name="shop_logo_none">No logo</string>
+    <string name="shop_logo_bad">That file is not an image this phone can read.</string>
+    <string name="shop_log_title">Tested phones (%1$d)</string>
+    <string name="shop_log_empty">Phones you certify in shop mode are listed here.</string>
+    <string name="shop_log_export">Export CSV</string>
+    <string name="shop_log_clear">Clear list</string>
+    <string name="shop_log_clear_confirm">Delete the list of %1$d tested phones? Certificates already sent are not affected.</string>
+    <string name="shop_log_row">%1$s · %2$d/100 · %3$s</string>
+    <string name="shop_log_privacy">Kept encrypted on this phone only. Deleted with \u201cDelete all stored data\u201d.</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Update check -->
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_description">Once a day, ask github.com whether a newer release is out. Sends nothing about this phone. Off by default.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version.</string>
+    <string name="update_failed">Could not reach GitHub.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_available_sub">Download it from the project\'s GitHub releases. It installs over this one and keeps your data.</string>
+    <string name="update_download">Download</string>
+    <string name="update_dismiss">Not now</string>
+    <string name="netlog_purpose_update">Update check</string>
+
+    <!-- Battery capacity trend -->
+    <string name="battery_trend_title">Capacity over %1$d charges</string>
+    <string name="battery_trend_range">%1$d mAh on %2$s → %3$d mAh on %4$s</string>
+
+    <!-- Health score: plain-language explanations -->
+    <string name="health_explain_action">What this means</string>
+    <string name="health_explain_battery_worn" formatted="false">The battery holds noticeably less charge than when it was new, so a full charge lasts less of the day. Normal after a year or two of daily use. Nothing to do yet; a replacement is worth thinking about below 80%.</string>
+    <string name="health_explain_battery_very_worn" formatted="false">The battery holds less than 80% of its original charge. Expect a short battery life and, on some phones, slowdowns or sudden shutdowns when it is cold or nearly empty. A battery replacement usually fixes this.</string>
+    <string name="health_explain_battery_fault">Android reports a battery problem (such as overheating, over-voltage or a failed cell). Stop charging overnight, keep it away from heat, and have the battery checked by a repair shop. A swollen battery is a safety risk.</string>
+    <string name="health_explain_storage_nearly_full" formatted="false">Storage is over 90% full. Phones slow down and updates can fail when space runs low. Clear old videos, downloads or app caches to get some room back.</string>
+    <string name="health_explain_storage_full">Storage is almost completely full. Apps may crash, photos may not save and system updates will not install. Free up space soon: the Storage screen shows which apps use the most.</string>
+    <string name="health_explain_flash_wear">The storage chip has used most of its rated write life. It still works, but it is closer to the end than the start. Keep backups of anything important.</string>
+    <string name="health_explain_flash_spare_warning">The storage chip is using up its spare blocks, which replace worn ones. It still works; back up your photos and files and keep an eye on this.</string>
+    <string name="health_explain_flash_spare_urgent">The storage chip has almost no spare blocks left and could start losing data. Back up everything now. On a phone you are buying, treat this as a serious fault.</string>
+    <string name="health_explain_thermal_moderate">The phone is warm enough that Android has started slowing it down to cool off. Usually caused by gaming, charging and heavy use at once, or a hot room. It should pass once it cools.</string>
+    <string name="health_explain_thermal_severe">The phone is hot enough that Android is slowing it down hard. Stop what you are doing, unplug it and let it cool. If this happens with light use, something may be wrong.</string>
+    <string name="health_explain_patch_old">This phone has not had a security update for over four months. Check Settings → Software update. If none is offered, the maker may have stopped updating this model.</string>
+    <string name="health_explain_patch_very_old">This phone has not had a security update for over a year, so known security holes stay open. It is fine for light use, but avoid banking on it if no update is available.</string>
+    <string name="health_explain_checkup_failures">One or more hands-on tests in the phone checkup failed (for example a speaker, button or sensor). Open the checkup to see which, and run it again to rule out a mistake.</string>
+    <string name="health_explain_battery_unknown" formatted="false">This phone does not let apps read battery wear directly, so it is not counted in the score. Charge from below 50% to above 70% with this app open (or the background monitor on) and it measures the real capacity itself.</string>
+
+    <!-- GPU stress test -->
+    <string name="bench_gpu_title">GPU stress test</string>
+    <string name="bench_gpu_body">One minute of heavy graphics work, drawn offscreen. Shows how fast the GPU renders and whether it slows down as it heats up.</string>
+    <string name="bench_gpu_now">Now</string>
+    <string name="bench_gpu_fps">%1$.1f fps</string>
+    <string name="bench_gpu_peak">Best 5 s</string>
+    <string name="bench_gpu_end">Last 5 s</string>
+    <string name="bench_gpu_sustained">Sustained</string>
+    <string name="bench_gpu_temp">Battery temperature</string>
+    <string name="bench_gpu_ok">Held its speed: little or no thermal throttling.</string>
+    <string name="bench_gpu_throttled">Slowed down noticeably as it warmed up (thermal throttling). Normal for thin phones under long heavy load.</string>
+
+    <!-- 1.7: more checkup tests -->
+    <string name="checkup_camera_back">Back camera</string>
+    <string name="checkup_camera_front">Front camera</string>
+    <string name="checkup_wifi">Wi-Fi</string>
+    <string name="checkup_bluetooth">Bluetooth</string>
+    <string name="checkup_drain">Battery drain</string>
+    <string name="checkup_camera_back_hint">Take a photo with the back camera in the phone\'s own camera app, then come back. This app never gets camera access.</string>
+    <string name="checkup_camera_front_hint">Take a selfie with the front camera in the phone\'s own camera app (switch cameras there if it opens the back one), then come back.</string>
+    <string name="checkup_wifi_hint">Connect to any Wi-Fi network. The test passes once the phone is connected.</string>
+    <string name="checkup_bluetooth_hint">Turn Bluetooth on. The test passes once the radio is on.</string>
+    <string name="checkup_drain_hint" formatted="false">Unplug the phone and leave this screen open for 10 minutes with the screen on, at your usual brightness. Shows how fast the battery drops; a healthy phone uses roughly 5 to 15% an hour like this.</string>
+    <string name="checkup_open_camera">Open camera</string>
+    <string name="checkup_no_camera_app">No camera app is available on this phone.</string>
+    <string name="checkup_camera_question">Was the photo sharp, with normal colours and no spots or lines?</string>
+    <string name="checkup_open_wifi">Open Wi-Fi settings</string>
+    <string name="checkup_open_bluetooth">Open Bluetooth settings</string>
+    <string name="checkup_wifi_seen">Connected to Wi-Fi</string>
+    <string name="checkup_bluetooth_seen">Bluetooth on</string>
+    <string name="checkup_drain_start">Start 10-minute test</string>
+    <string name="checkup_drain_stop">Stop now (less accurate)</string>
+    <string name="checkup_drain_progress">%1$d:%2$02d of 10:00 · keep the screen on and the phone unplugged</string>
+    <string name="checkup_drain_result">%1$.1f%% per hour with the screen on</string>
+    <string name="checkup_drain_unplug">Unplug the charger first.</string>
+    <string name="checkup_drain_plugged">The phone was plugged in, so the test stopped. Unplug it and start again.</string>
+    <string name="checkup_drain_no_data">This phone did not report enough battery data to measure the drain.</string>
+    <string name="cert_pdf_drain">Screen-on drain</string>
+
+    <!-- 1.7: shop mode on the shop\'s phone -->
+    <string name="shop_verified_title">Shop mode</string>
+    <string name="shop_verified_reference">Your reference (optional)</string>
+    <string name="shop_verified_add">Add to my shop list</string>
+    <string name="shop_verified_added">Added to your shop list</string>
+    <string name="shop_verified_listed">Already in your shop list.</string>
+    <string name="shop_verified_branded">Branded PDF</string>
+    <string name="shop_verified_branded_note">Redraws the PDF with your shop name and logo. The signed file goes with it unchanged, so the verification code still matches.</string>
 </resources>

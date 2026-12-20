@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -252,6 +254,7 @@ fun BatteryScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            CapacityTrend(battery.capacityHistory, designRef)
                         } else if (battery.chargeCounterUah != null) {
                             Text(
                                 text = stringResource(R.string.battery_measured_pending),
@@ -345,4 +348,40 @@ private fun formatCurrentMa(ma: Int): String {
         else -> ""
     }
     return if (direction.isEmpty()) "$ma mA" else "$ma mA ($direction)"
+}
+
+/**
+ * Measured capacity across charges: a sparkline and first → latest, so slow
+ * wear over months is visible. Needs two charges with a measurement.
+ */
+@Composable
+private fun CapacityTrend(history: List<com.phonediagnostic.data.MeasuredCapacity>, design: Int?) {
+    if (history.size < 2) return
+    val first = history.first()
+    val last = history.last()
+    val fmt = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+    Column(modifier = Modifier.padding(top = 8.dp)) {
+        Text(
+            text = stringResource(R.string.battery_trend_title, history.size),
+            style = MaterialTheme.typography.labelLarge
+        )
+        com.phonediagnostic.ui.components.Sparkline(
+            values = history.map { it.fullMah.toFloat() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .padding(vertical = 4.dp),
+            minValue = 0f,
+            maxValue = (design ?: history.maxOf { it.fullMah }).toFloat() * 1.05f
+        )
+        Text(
+            text = stringResource(
+                R.string.battery_trend_range,
+                first.fullMah, fmt.format(java.util.Date(first.measuredAtMs)),
+                last.fullMah, fmt.format(java.util.Date(last.measuredAtMs))
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }

@@ -42,6 +42,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Build provenance attestation (Sigstore), see "Attest build provenance".
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout
@@ -312,6 +315,15 @@ jobs:
               echo "Check it with \`apksigner verify --print-certs\`, or in the app under More -> About."
             } >> "${{ steps.notes.outputs.body_file }}"
           fi
+
+      # Signed provenance for both APKs, recorded by GitHub and Sigstore rather
+      # than on the release page, so it cannot be swapped along with the APK
+      # (the objection to a checksum file above). Anyone can check a download:
+      #   gh attestation verify PhoneDiagnostic-vX.Y.Z.apk -R ScoobyDouche/PhoneDiagnosticTool
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "${{ steps.assets.outputs.dir }}/*.apk"
 
       - name: Publish release
         env:

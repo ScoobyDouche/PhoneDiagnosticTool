@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -36,7 +38,7 @@ import java.util.Date
 import java.util.Locale
 
 @StringRes
-private fun factorLabel(f: HealthFactor): Int = when (f) {
+fun factorLabel(f: HealthFactor): Int = when (f) {
     HealthFactor.BATTERY_WORN -> R.string.health_battery_worn
     HealthFactor.BATTERY_VERY_WORN -> R.string.health_battery_very_worn
     HealthFactor.BATTERY_FAULT -> R.string.health_battery_fault
@@ -51,6 +53,25 @@ private fun factorLabel(f: HealthFactor): Int = when (f) {
     HealthFactor.PATCH_VERY_OLD -> R.string.health_patch_very_old
     HealthFactor.CHECKUP_FAILURES -> R.string.health_checkup_failures
     HealthFactor.BATTERY_UNKNOWN -> R.string.health_battery_unknown
+}
+
+/** Plain-language meaning of each factor and what, if anything, to do about it. */
+@StringRes
+fun factorExplanation(f: HealthFactor): Int = when (f) {
+    HealthFactor.BATTERY_WORN -> R.string.health_explain_battery_worn
+    HealthFactor.BATTERY_VERY_WORN -> R.string.health_explain_battery_very_worn
+    HealthFactor.BATTERY_FAULT -> R.string.health_explain_battery_fault
+    HealthFactor.STORAGE_NEARLY_FULL -> R.string.health_explain_storage_nearly_full
+    HealthFactor.STORAGE_FULL -> R.string.health_explain_storage_full
+    HealthFactor.FLASH_WEAR_HIGH -> R.string.health_explain_flash_wear
+    HealthFactor.FLASH_SPARE_WARNING -> R.string.health_explain_flash_spare_warning
+    HealthFactor.FLASH_SPARE_URGENT -> R.string.health_explain_flash_spare_urgent
+    HealthFactor.THERMAL_MODERATE -> R.string.health_explain_thermal_moderate
+    HealthFactor.THERMAL_SEVERE -> R.string.health_explain_thermal_severe
+    HealthFactor.PATCH_OLD -> R.string.health_explain_patch_old
+    HealthFactor.PATCH_VERY_OLD -> R.string.health_explain_patch_very_old
+    HealthFactor.CHECKUP_FAILURES -> R.string.health_explain_checkup_failures
+    HealthFactor.BATTERY_UNKNOWN -> R.string.health_explain_battery_unknown
 }
 
 /**
@@ -108,13 +129,30 @@ fun HealthCard(
                     Text(stringResource(R.string.health_no_issues), style = MaterialTheme.typography.bodySmall)
                 }
                 health.deductions.forEach { d ->
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(factorLabel(d.factor)) + if (d.detail.isNotEmpty()) " (${d.detail})" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (d.points > 0) Text("−${d.points}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    // Tap a line for what it means in plain words and what to do.
+                    var explain by rememberSaveable(d.factor) { mutableStateOf(false) }
+                    Column(Modifier.fillMaxWidth().clickable { explain = !explain }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(factorLabel(d.factor)) + if (d.detail.isNotEmpty()) " (${d.detail})" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (d.points > 0) Text("−${d.points}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                            Icon(
+                                Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.health_explain_action),
+                                modifier = Modifier.padding(start = 6.dp).size(16.dp)
+                            )
+                        }
+                        if (explain) {
+                            Text(
+                                stringResource(factorExplanation(d.factor)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+                            )
+                        }
                     }
                 }
                 Text(

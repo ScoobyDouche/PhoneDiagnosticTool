@@ -113,6 +113,7 @@ private fun EntryCard(e: NetworkActivity, time: String) {
                     when (e.purpose) {
                         NetworkActivity.Purpose.LATENCY -> R.string.netlog_purpose_latency
                         NetworkActivity.Purpose.SPEED_TEST -> R.string.netlog_purpose_speed
+                        NetworkActivity.Purpose.UPDATE_CHECK -> R.string.netlog_purpose_update
                     }
                 ) + (e.note?.let { " ($it)" } ?: ""),
                 style = MaterialTheme.typography.labelMedium,

@@ -12,8 +12,10 @@ android {
         applicationId = "com.phonediagnostic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.6.1"
+        versionCode = 40
+        versionName = "1.7.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -108,6 +110,14 @@ android {
         aidl = true
     }
 
+    testOptions {
+        unitTests.all {
+            // Optional: ./gradlew test -Dcert.fixture=/path/to/…-certificate.json
+            // checks a real certificate made on a phone (see CertificateTest).
+            it.systemProperty("cert.fixture", System.getProperty("cert.fixture") ?: "")
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -155,4 +165,11 @@ dependencies {
     // real implementation to exercise the JSON export.
     testImplementation("org.json:json:20250517")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    // On-device tests: ./gradlew connectedFullDebugAndroidTest (phone plugged in)
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

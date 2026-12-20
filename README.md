@@ -55,23 +55,30 @@ Captured on a Galaxy Z Flip4 running Android 16.
 - **Sensitive clipboard** — copied reports are hidden from the copy preview and cleared after a minute (or when you next return to the app)
 - **Block screenshots** (on by default) — no screenshots, screen recording or Recents preview; switch off in Settings if you want to screenshot results
 - **Signing fingerprint** in About, to check your copy came from this project
+- **Check for updates** (off by default, full build only) — once a day at most, asks GitHub for the latest release tag; nothing about the phone is sent
+
+**Selling or buying a used phone**
+- **Checkup certificate** — a one-page PDF for the buyer plus a signed file; the phone's secure hardware signs it and Android's key attestation proves it came from the official app on a phone running its maker's software, unedited. Check any certificate offline under More → Checkup certificate
+- **Shop mode** (off by default) — your shop name, contact line and logo on certificates, a stock label per phone, and a CSV list of every phone you certify; certificates made on customers' phones can be checked and added to the list on the shop's own phone, and re-issued under the shop's branding
 
 **Tools**
-- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones; results go into reports
+- **Phone checkup** — guided hardware tests for buying or selling a used phone: touch grid, multi-touch, display colours / dead pixels, loudspeaker, earpiece, vibration, flashlight, volume buttons, proximity, light and motion sensors, charging port, headphones, back and front camera (via the system camera app, no camera permission), Wi-Fi, Bluetooth and a 10-minute screen-on battery drain test; results go into reports
 - **Crashes and restarts** (Shizuku / root) — app crashes, ANRs, system restarts and kernel entries from the last 7 days
 - **Health score** — 0–100 with every deduction listed (battery wear, storage, flash wear, heat, patch age, checkup failures), plus a saved baseline to compare against later
-- **Speed tests** — CPU score (single / multi-core), memory bandwidth, storage speed, charging power over a minute (spots bad cables)
+- **Speed tests** — CPU score (single / multi-core), memory bandwidth, storage speed, GPU stress test with throttling, charging power over a minute (spots bad cables)
 - **Internet speed** — download, upload and bufferbloat (latency while busy), data-capped; optional self-hosted server
 - **Wi-Fi signal** — live strength chart for finding dead spots
 - **Most used apps (24 h)** — screen time per app on the Battery screen, the usual cause of fast drain (Usage Access)
 - **Flash wear history** — wear readings are remembered when they change
+- **Battery capacity over months** — one measured capacity per charge, charted
+- **Plain-language health score** — tap any deduction for what it means and what to do
 - **Home-screen widget** — battery level and temperature, charging state and RAM in use
 - **History** — battery, temperature and RAM trends from up to 24 h of on-device samples
 - **Load test** — 1 / 5 / 10 min CPU load with k-ops/s score and throttling detection (sustained % of peak)
 - Vibration check, background monitor with a rotating log (5000 lines)
 - **Reports** — share as text / JSON / file, save, or copy
 - **Elevated access** (optional, off by default) — Shizuku or root for fuel-gauge health, per-core clocks, flash wear, wakeup sources and the system process list
-- Theme: system / light / dark; fully externalised strings
+- Theme: system / light / dark; English, Spanish, Portuguese (Brazil), French and German (per-app language on Android 13+)
 
 ## Privacy
 
@@ -86,6 +93,10 @@ Short version: everything stays on the device. The app makes no network connecti
 Release signing certificate SHA-256 (compare with More → About in the app, or `apksigner verify --print-certs`):
 
 `4C:53:A7:F0:1E:20:1F:7B:FD:64:5C:9B:E5:53:A9:2C:79:D6:35:9D:8C:88:E4:A7:7D:1E:B2:4E:24:68:29:FF`
+
+Each release APK also has signed build provenance; check a download with `gh attestation verify PhoneDiagnostic-vX.Y.Z.apk -R ScoobyDouche/PhoneDiagnosticTool`.
+
+To be told about new versions, either turn on **Check for updates** in Settings, or track this repository with [Obtainium](https://github.com/ImranR98/Obtainium), which installs straight from GitHub Releases.
 
 Releases are signed with a private release key (when the four GitHub secrets are configured). CI debug builds use a fixed keystore so they install over each other.
 
@@ -124,6 +135,7 @@ cd PhoneDiagnosticTool
 # Optional: decode CI debug keystore for local parity
 # base64 -d keystore/debug.keystore.b64 > keystore/debug.keystore
 ./gradlew test
+./gradlew connectedFullDebugAndroidTest   # on a plugged-in phone: signing, verification, navigation
 ./gradlew assembleDebug
 ./gradlew assembleRelease   # R8 + shrink; signs if RELEASE_* env is set
 ```
@@ -155,7 +167,7 @@ Camera and sensors use system APIs without requesting the CAMERA permission (cha
 - Kotlin · Jetpack Compose · Material 3
 - ViewModel + StateFlow
 - Min SDK 26 · Target / compile SDK 35
-- Version **1.6.1**
+- Version **1.7.0**
 
 Diagnostics stay on-device only: a rotating log and 24 h metric history live in internal storage. The app opts out of Android cloud backup and device transfer (`allowBackup="false"`).
 

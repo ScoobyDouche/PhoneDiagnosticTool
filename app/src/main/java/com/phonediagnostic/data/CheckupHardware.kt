@@ -157,4 +157,38 @@ object CheckupHardware {
     } catch (_: Exception) {
         false
     }
+
+    /** Connected to a Wi-Fi network right now: proves the Wi-Fi radio works. */
+    fun wifiConnected(context: Context): Boolean = try {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * Bluetooth radio switched on. Read from the global setting, not
+     * BluetoothAdapter.isEnabled, which needs the BLUETOOTH permission up to
+     * Android 11 (same approach as DeviceInfoCollector).
+     */
+    fun bluetoothOn(context: Context): Boolean = try {
+        android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.BLUETOOTH_ON, 0
+        ) != 0
+    } catch (_: Exception) {
+        false
+    }
+
+    fun hasBluetooth(context: Context): Boolean =
+        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_BLUETOOTH)
+
+    /** Battery level (%) and charge counter (µAh, null where the phone does not report it). */
+    fun batterySnapshot(context: Context): Pair<Int, Long?> {
+        val bm = context.getSystemService(android.os.BatteryManager::class.java)
+        val level = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        val counter = bm?.getLongProperty(android.os.BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+            ?.takeIf { it > 0 && it != Long.MIN_VALUE }
+        return level to counter
+    }
 }

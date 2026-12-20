@@ -49,6 +49,36 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.phonediagnostic.BuildConfig
+import com.phonediagnostic.data.ShopBranding
+import com.phonediagnostic.data.ShopLog
+import com.phonediagnostic.data.ShopLogEntry
+import com.phonediagnostic.data.cert.CertificatePayload
+import com.phonediagnostic.data.cert.CertificateSigner
+import com.phonediagnostic.data.cert.CertificateVerifier
+import com.phonediagnostic.data.cert.CheckupCertificate
+import com.phonediagnostic.data.cert.VerificationResult
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** A made certificate: what it says, the signed file (null if signing failed) and the PDF. */
+data class CertificateBundle(
+    val payload: CertificatePayload,
+    val certificate: CheckupCertificate?,
+    val selfCheck: VerificationResult?,
+    val pdf: ByteArray,
+    val signingError: String?
+) {
+    private val stem: String
+        get() {
+            val model = payload.model.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifBlank { "device" }
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date(payload.createdAtMs))
+            return "checkup-$model-$stamp"
+        }
+    val pdfName get() = "$stem.pdf"
+    val certificateName get() = "$stem-certificate.json"
+}
 
 enum class AppScreen {
     DASHBOARD,
@@ -71,7 +101,8 @@ enum class AppScreen {
     STABILITY,
     CHECKUP,
     BENCHMARKS,
-    NETWORK_ACTIVITY
+    NETWORK_ACTIVITY,
+    CERTIFICATE
 }
 
 fun AppScreen.isMainTab(): Boolean = when (this) {
@@ -388,7 +419,8 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     // ------------------------------------------------------------------ checkup
 
-    private val _checkup = MutableStateFlow(CheckupResults())
+    private val savedCheckup = com.phonediagnostic.data.CheckupStore.load(appContext)
+    private val _checkup = MutableStateFlow(savedCheckup?.results ?: CheckupResults())
     val checkup: StateFlow<CheckupResults> = _checkup.asStateFlow()
 
     private val _volumeKeysSeen = MutableStateFlow<Set<Int>>(emptySet())
@@ -402,11 +434,28 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setCheckupResult(test: CheckupTest, status: CheckStatus) {
         _checkup.value = _checkup.value.with(test, status)
+        persistCheckup()
         log.append("Checkup: ${test.name.lowercase()} ${status.name.lowercase()}")
     }
 
     fun resetCheckup() {
         _checkup.value = CheckupResults()
+        _drainPerHour.value = null
+        persistCheckup()
+    }
+
+    private fun persistCheckup() {
+        com.phonediagnostic.data.CheckupStore.save(appContext, _checkup.value, _drainPerHour.value)
+    }
+
+    /** Screen-on drain from the checkup's drain test, % per hour; goes on the certificate. */
+    private val _drainPerHour = MutableStateFlow(savedCheckup?.drainPerHour)
+    val drainPerHour: StateFlow<Float?> = _drainPerHour.asStateFlow()
+
+    fun setDrainPerHour(rate: Float?) {
+        _drainPerHour.value = rate
+        persistCheckup()
+        rate?.let { log.append(String.format(java.util.Locale.US, "Checkup: battery drain %.1f%%/h", it)) }
     }
 
     fun setCaptureVolumeKeys(capture: Boolean) {
@@ -622,11 +671,254 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         StorageWearHistory.clear(appContext)
         PermissionSnapshot.delete(appContext)
         NetworkActivityLog.clear()
+        clearShopLog()
+        _certificate.value = null
+        _verification.value = null
         _latencyStats.value = null
         _lastLoadResult.value = null
         runCatching { appContext.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
         refreshHistory()
         refreshLog()
+    }
+
+    // -------------------------------------------------------------- certificate
+
+    private val shopLog = ShopLog.get(appContext)
+
+    private val _certificate = MutableStateFlow<CertificateBundle?>(null)
+    val certificate: StateFlow<CertificateBundle?> = _certificate.asStateFlow()
+
+    private val _certificateBusy = MutableStateFlow(false)
+    val certificateBusy: StateFlow<Boolean> = _certificateBusy.asStateFlow()
+
+    private val _verification = MutableStateFlow<VerificationResult?>(null)
+    val verification: StateFlow<VerificationResult?> = _verification.asStateFlow()
+
+    private val _shopMode = MutableStateFlow(prefs.shopMode)
+    val shopMode: StateFlow<Boolean> = _shopMode.asStateFlow()
+
+    private val _shopName = MutableStateFlow(prefs.shopName)
+    val shopName: StateFlow<String> = _shopName.asStateFlow()
+
+    private val _shopContact = MutableStateFlow(prefs.shopContact)
+    val shopContact: StateFlow<String> = _shopContact.asStateFlow()
+
+    private val _shopHasLogo = MutableStateFlow(ShopBranding.hasLogo(appContext))
+    val shopHasLogo: StateFlow<Boolean> = _shopHasLogo.asStateFlow()
+
+    private val _shopEntries = MutableStateFlow<List<ShopLogEntry>>(emptyList())
+    val shopEntries: StateFlow<List<ShopLogEntry>> = _shopEntries.asStateFlow()
+
+    fun openCertificate() {
+        navigateTo(AppScreen.CERTIFICATE)
+        refreshShopLog()
+    }
+
+    fun refreshShopLog() {
+        viewModelScope.launch(Dispatchers.IO) { _shopEntries.value = shopLog.entries() }
+    }
+
+    /**
+     * Builds, signs and renders a certificate from the current report and
+     * checkup. Signing can fail on phones without key attestation; the PDF is
+     * still made, marked as not signed.
+     */
+    fun createCertificate(label: String) {
+        val report = _report.value ?: return
+        if (_certificateBusy.value) return
+        viewModelScope.launch(Dispatchers.Default) {
+            _certificateBusy.value = true
+            try {
+                val shop = _shopMode.value
+                val payload = CertificatePayload.from(
+                    report = report,
+                    checkup = _checkup.value,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    drainPerHour = _drainPerHour.value,
+                    label = label,
+                    shopName = if (shop) _shopName.value else null,
+                    shopContact = if (shop) _shopContact.value else null
+                )
+                var error: String? = null
+                val cert = try {
+                    CertificateSigner.sign(payload.toBytes())
+                } catch (e: Exception) {
+                    error = e.message ?: e.javaClass.simpleName
+                    null
+                }
+                val selfCheck = cert?.let { CertificateVerifier.verify(it) }
+                val signedPayload = cert?.let { CertificatePayload.parse(it.payload) } ?: payload
+                val pdf = com.phonediagnostic.ui.CertificatePdf.render(
+                    appContext, signedPayload, cert?.code, selfCheck,
+                    if (shop) ShopBranding.logo(appContext) else null
+                )
+                _certificate.value = CertificateBundle(signedPayload, cert, selfCheck, pdf, error)
+                log.append("Checkup certificate made" + (cert?.let { " (${it.code})" } ?: " (not signed: $error)"))
+                if (shop && cert != null) addToShopLog(ShopLogEntry.of(signedPayload, cert.code))
+            } catch (e: Exception) {
+                log.append("Certificate failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                _certificateBusy.value = false
+            }
+        }
+    }
+
+    /** The certificate behind [verification], for adding to the shop log or re-branding. */
+    private var verifiedCertificate: CheckupCertificate? = null
+
+    fun verifyCertificate(bytes: ByteArray?) {
+        if (bytes == null) return
+        viewModelScope.launch(Dispatchers.Default) {
+            val result = CertificateVerifier.verify(bytes)
+            verifiedCertificate = runCatching {
+                CheckupCertificate.fromFileJson(String(bytes, Charsets.UTF_8))
+            }.getOrNull()?.takeIf { result.verdict != com.phonediagnostic.data.cert.Verdict.INVALID }
+            _verification.value = result
+        }
+    }
+
+    fun clearVerification() {
+        _verification.value = null
+        verifiedCertificate = null
+    }
+
+    /** Skips a phone whose verification code is already listed. */
+    private fun addToShopLog(entry: ShopLogEntry): Boolean {
+        val existing = shopLog.entries()
+        if (existing.any { it.code == entry.code }) return false
+        shopLog.add(entry)
+        _shopEntries.value = existing + entry
+        return true
+    }
+
+    /**
+     * Shop mode on the shop's own phone: a certificate made on a customer's
+     * phone and checked here goes into this phone's list. [reference] is
+     * the shop's own stock number; it is not part of the signed contents.
+     */
+    fun addVerifiedToShopLog(reference: String): Boolean {
+        val cert = verifiedCertificate ?: return false
+        val payload = runCatching { CertificatePayload.parse(cert.payload) }.getOrNull() ?: return false
+        val entry = ShopLogEntry.of(payload, cert.code).let { e ->
+            reference.trim().takeIf { it.isNotEmpty() }?.let { e.copy(label = it) } ?: e
+        }
+        return addToShopLog(entry)
+    }
+
+    /**
+     * The checked certificate redrawn with this shop's name, contact line and
+     * logo. The signed file is passed on unchanged, so the code still matches.
+     */
+    suspend fun brandedBundle(): CertificateBundle? = withContext(Dispatchers.Default) {
+        val cert = verifiedCertificate ?: return@withContext null
+        val payload = runCatching { CertificatePayload.parse(cert.payload) }.getOrNull() ?: return@withContext null
+        val check = CertificateVerifier.verify(cert)
+        val pdf = com.phonediagnostic.ui.CertificatePdf.render(
+            appContext, payload, cert.code, check, ShopBranding.logo(appContext),
+            brandName = _shopName.value.takeIf { it.isNotBlank() },
+            brandContact = _shopContact.value.takeIf { it.isNotBlank() }
+        )
+        CertificateBundle(payload, cert, check, pdf, null)
+    }
+
+    fun setShopMode(enabled: Boolean) {
+        prefs.shopMode = enabled
+        _shopMode.value = enabled
+    }
+
+    fun setShopName(name: String) {
+        prefs.shopName = name
+        _shopName.value = prefs.shopName
+    }
+
+    fun setShopContact(contact: String) {
+        prefs.shopContact = contact
+        _shopContact.value = prefs.shopContact
+    }
+
+    /** Returns false when the picked file is not an image. */
+    fun setShopLogo(bytes: ByteArray?): Boolean {
+        if (bytes == null) return true
+        val ok = ShopBranding.setLogo(appContext, bytes)
+        _shopHasLogo.value = ShopBranding.hasLogo(appContext)
+        return ok
+    }
+
+    fun clearShopLogo() {
+        ShopBranding.clearLogo(appContext)
+        _shopHasLogo.value = false
+    }
+
+    fun clearShopLog() {
+        shopLog.clear()
+        _shopEntries.value = emptyList()
+    }
+
+    fun shopCsv(): String = ShopLog.toCsv(shopLog.entries())
+
+    // ------------------------------------------------------------- update check
+
+    enum class UpdateStatus { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, FAILED }
+
+    private val _updateCheck = MutableStateFlow(prefs.updateCheck)
+    val updateCheck: StateFlow<Boolean> = _updateCheck.asStateFlow()
+
+    private val _updateStatus = MutableStateFlow(UpdateStatus.IDLE)
+    val updateStatus: StateFlow<UpdateStatus> = _updateStatus.asStateFlow()
+
+    /** A newer release tag the user has not dismissed, for the Overview banner. */
+    private val _availableUpdate = MutableStateFlow(pendingUpdateTag())
+    val availableUpdate: StateFlow<String?> = _availableUpdate.asStateFlow()
+
+    private fun pendingUpdateTag(): String? {
+        val tag = prefs.latestReleaseTag
+        return tag.takeIf {
+            prefs.updateCheck && it.isNotBlank() && it != prefs.dismissedReleaseTag &&
+                com.phonediagnostic.data.UpdateChecker.isNewer(it, BuildConfig.VERSION_NAME)
+        }
+    }
+
+    fun setUpdateCheck(enabled: Boolean) {
+        prefs.updateCheck = enabled
+        _updateCheck.value = prefs.updateCheck
+        if (enabled) checkForUpdates(force = true) else _availableUpdate.value = null
+    }
+
+    /** Automatic checks run once a day at most; [force] is the "Check now" button. */
+    fun checkForUpdates(force: Boolean) {
+        if (!BuildConfig.NETWORK_ENABLED || _updateStatus.value == UpdateStatus.CHECKING) return
+        if (!force && (!prefs.updateCheck ||
+                System.currentTimeMillis() - prefs.lastUpdateCheckMs < com.phonediagnostic.data.UpdateChecker.CHECK_INTERVAL_MS)
+        ) return
+        viewModelScope.launch {
+            _updateStatus.value = UpdateStatus.CHECKING
+            val tag = com.phonediagnostic.data.UpdateChecker.fetchLatestTag()
+            prefs.lastUpdateCheckMs = System.currentTimeMillis()
+            _updateStatus.value = when {
+                tag == null -> UpdateStatus.FAILED
+                com.phonediagnostic.data.UpdateChecker.isNewer(tag, BuildConfig.VERSION_NAME) -> {
+                    prefs.latestReleaseTag = tag
+                    UpdateStatus.AVAILABLE
+                }
+                else -> {
+                    prefs.latestReleaseTag = ""
+                    UpdateStatus.UP_TO_DATE
+                }
+            }
+            _availableUpdate.value = pendingUpdateTag()
+            if (tag != null) log.append("Update check: latest release $tag")
+        }
+    }
+
+    fun dismissUpdate() {
+        _availableUpdate.value?.let { prefs.dismissedReleaseTag = it }
+        _availableUpdate.value = null
+    }
+
+    // After the update-check properties above exist: init blocks run in
+    // declaration order. Opt-in; returns at once unless enabled and a day has passed.
+    init {
+        checkForUpdates(force = false)
     }
 
     fun openBenchmarks() = navigateTo(AppScreen.BENCHMARKS)

@@ -85,7 +85,9 @@ fun SettingsScreen(
     onOpenNetworkActivity: () -> Unit = {},
     onLogRetentionChange: (Int) -> Unit = {},
     onPermissionSnapshotChange: (Boolean) -> Unit = {},
-    onWipeAll: () -> Unit = {}
+    onWipeAll: () -> Unit = {},
+    shop: ShopSettingsState? = null,
+    update: UpdateSettingsState? = null
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -185,6 +187,15 @@ fun SettingsScreen(
                     }
                     SpeedTestSettings()
                 }
+                if (BuildConfig.NETWORK_ENABLED && update != null) {
+                    UpdateCheckSetting(
+                        enabled = update.enabled,
+                        status = update.status,
+                        latestTag = update.latestTag,
+                        onEnabledChange = update.onEnabledChange,
+                        onCheckNow = update.onCheckNow
+                    )
+                }
                 LinkRow(stringResource(R.string.settings_netlog_link), onOpenNetworkActivity)
             }
 
@@ -200,6 +211,22 @@ fun SettingsScreen(
                     onPermissionSnapshotChange = onPermissionSnapshotChange,
                     onWipeAll = onWipeAll
                 )
+            }
+
+            if (shop != null) {
+                SettingsSection(stringResource(R.string.settings_section_shop)) {
+                    ShopSettings(
+                        shopMode = shop.shopMode,
+                        shopName = shop.shopName,
+                        shopContact = shop.shopContact,
+                        hasLogo = shop.hasLogo,
+                        onShopModeChange = shop.onShopModeChange,
+                        onShopNameChange = shop.onShopNameChange,
+                        onShopContactChange = shop.onShopContactChange,
+                        onPickLogo = shop.onPickLogo,
+                        onClearLogo = shop.onClearLogo
+                    )
+                }
             }
 
             SettingsSection(stringResource(R.string.settings_section_background)) {
@@ -285,6 +312,27 @@ fun SettingsScreen(
         }
     }
 }
+
+/** Shop mode values and callbacks, grouped so SettingsScreen's signature stays readable. */
+data class ShopSettingsState(
+    val shopMode: Boolean,
+    val shopName: String,
+    val shopContact: String,
+    val hasLogo: Boolean,
+    val onShopModeChange: (Boolean) -> Unit,
+    val onShopNameChange: (String) -> Unit,
+    val onShopContactChange: (String) -> Unit,
+    val onPickLogo: () -> Unit,
+    val onClearLogo: () -> Unit
+)
+
+data class UpdateSettingsState(
+    val enabled: Boolean,
+    val status: DeviceViewModel.UpdateStatus,
+    val latestTag: String?,
+    val onEnabledChange: (Boolean) -> Unit,
+    val onCheckNow: () -> Unit
+)
 
 /** A titled card holding one group of settings. */
 @Composable

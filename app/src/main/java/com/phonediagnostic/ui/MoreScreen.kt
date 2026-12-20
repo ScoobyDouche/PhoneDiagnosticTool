@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -72,6 +73,7 @@ fun MoreScreen(
     onOpenHardware: () -> Unit,
     onOpenStability: () -> Unit,
     onOpenCheckup: () -> Unit,
+    onOpenCertificate: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenBenchmarks: () -> Unit,
     onOpenNetworkActivity: () -> Unit,
@@ -186,6 +188,13 @@ fun MoreScreen(
                         title = stringResource(R.string.more_checkup),
                         subtitle = stringResource(R.string.more_checkup_sub),
                         onClick = onOpenCheckup
+                    )
+                    GroupDivider()
+                    MoreLink(
+                        icon = Icons.Filled.Verified,
+                        title = stringResource(R.string.more_certificate),
+                        subtitle = stringResource(R.string.more_certificate_sub),
+                        onClick = onOpenCertificate
                     )
                     GroupDivider()
                     MoreLink(
