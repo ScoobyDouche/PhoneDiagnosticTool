@@ -8,6 +8,17 @@ Android project (`MAJOR.MINOR.PATCH`).
 
 ## [Unreleased]
 
+### Changed
+- README: new screenshots from 1.7.0, including the phone checkup, a
+  certificate made by the release build and the certificate PDF; the
+  used-phone features lead the feature list.
+
+### Fixed
+- Spanish, French and Portuguese plurals gain the "many" form their
+  languages use for large numbers.
+- German: smoother wording in three strings.
+- Removed five strings no screen used any more, and three unused imports.
+
 ## [1.7.0] — 2026-12-19
 
 Installs over 1.6.1 in place. No new permissions. Every new feature that

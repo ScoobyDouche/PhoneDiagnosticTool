@@ -57,7 +57,6 @@
     <string name="about_source_url">github.com/ScoobyDouche/PhoneDiagnosticTool</string>
     <string name="about_source_action">das Quellcode-Repository im Browser öffnen</string>
     <string name="settings_title">Einstellungen</string>
-    <string name="settings_privacy_heading">Datenschutz und Netzwerk</string>
     <string name="settings_latency_title">Netzwerk-Latenzprüfung</string>
     <string name="settings_latency_description">Misst, wenn eingeschaltet, wie lange eine TCP-Verbindung zum Server unten dauert. Es werden keine Daten und keine Berichte gesendet.</string>
     <string name="settings_latency_target">Ziel der Latenzprüfung</string>
@@ -69,19 +68,18 @@
     <string name="settings_redact_description">Lässt Build-Fingerprint, Bootloader, Basisband und Build-Host weg, wenn du einen Bericht teilst, speicherst oder kopierst.</string>
     <string name="settings_secure_title">Screenshots blockieren</string>
     <string name="settings_secure_description">Verhindert Screenshots und Bildschirmaufnahmen und blendet die Vorschau der App in den letzten Apps aus.</string>
-    <string name="settings_background_heading">Hintergrund</string>
     <string name="settings_monitor_title">Weiter überwachen</string>
     <string name="settings_monitor_description">Misst alle 30 s Akku und RAM mit einer dauerhaften Benachrichtigung. Das Protokoll ist auf %1$d Zeilen begrenzt (die ältesten fallen weg; voll ~0,5–1 MB).</string>
     <string name="settings_tools_link">Werkzeuge · Protokoll und Lasttest</string>
     <string name="settings_elevated_heading">Erweiterter Zugriff</string>
-    <string name="settings_elevated_intro">Manche Werte (die Akku-Ladestandsanzeige, Taktraten pro Kern auf gesperrten Geräten) liegen hinter sysfs-Berechtigungen, die diese App allein nicht bekommt. Aktiviere Shizuku oder Root, dann liest sie sie, wo die Plattform es erlaubt; lässt du es aus, ändert sich nichts.</string>
+    <string name="settings_elevated_intro">Manche Werte (die Akku-Ladestandsanzeige, Taktraten pro Kern auf gesperrten Geräten) liegen hinter sysfs-Berechtigungen, die diese App allein nicht bekommt. Aktiviere Shizuku oder Root, dann liest die App diese Werte, wo die Plattform es erlaubt; lässt du es aus, ändert sich nichts.</string>
     <string name="elevated_tier_off">Aus</string>
     <string name="elevated_tier_off_desc">Standard. Keine erweiterten Lesezugriffe; die App nutzt nur, was jede App lesen kann.</string>
     <string name="elevated_tier_shizuku">Shizuku</string>
     <string name="elevated_tier_shizuku_desc">Führt Hilfslesezugriffe als Shell-Benutzer aus, mit derselben Reichweite wie adb. Kein Root, nichts Dauerhaftes am Gerät.</string>
     <string name="elevated_tier_root">Root (su)</string>
     <string name="elevated_tier_root_desc">Erreicht Knoten, die selbst der Shell-Benutzer nicht lesen kann. Erfordert ein gerootetes Gerät.</string>
-    <string name="elevated_active">Aktiv: liest Daten, die die App sonst nicht lesen könnte.</string>
+    <string name="elevated_active">Aktiv: liest Daten, an die diese App sonst nicht herankäme.</string>
     <string name="elevated_shizuku_not_installed">Shizuku ist nicht installiert. Installiere und starte die Shizuku-App und komm dann hierher zurück.</string>
     <string name="elevated_shizuku_not_running">Shizuku ist installiert, läuft aber nicht. Starte es in der Shizuku-App oder per adb und aktualisiere dann.</string>
     <string name="elevated_shizuku_needs_permission">Shizuku läuft. Gib dieser App Zugriff, um es einzuschalten.</string>
@@ -140,7 +138,7 @@
     <string name="label_pressure">Druck</string>
     <string name="pressure_yes">Ja: Caches werden freigegeben</string>
     <string name="pressure_no">Nein</string>
-    <string name="trends_body">Akku, Temperatur und RAM im Zeitverlauf, aus Messwerten, die die App aufzeichnet, während sie läuft.</string>
+    <string name="trends_body">Akku, Temperatur und RAM im Zeitverlauf, aus Messwerten, die diese App aufzeichnet, während sie läuft.</string>
     <string name="label_connection">Verbindung</string>
     <string name="connection_connected">Verbunden</string>
     <string name="connection_disconnected">Getrennt</string>
@@ -169,7 +167,6 @@
     <string name="battery_watts_discharging">%1$.2f W heraus</string>
     <string name="tools_storage_title">Speichergeschwindigkeit</string>
     <string name="tools_storage_body">Schreibt eine %1$d-MB-Datei in den App-Cache, liest sie zurück und löscht sie dann. Sequenzieller Durchsatz plus bis zu 3 Sekunden synchronisierte zufällige 4-KB-Schreibvorgänge (das Muster von App-Datenbanken). Die Datei wurde gerade erst geschrieben, daher kann der Lesewert den Speicher-Cache einschließen und höher ausfallen als der Flash-Speicher selbst.</string>
-    <string name="tools_storage_run">Speichertest starten</string>
     <string name="tools_storage_running">Test läuft…</string>
     <string name="tools_storage_write">Schreiben</string>
     <string name="tools_storage_read">Lesen (evtl. aus dem Cache)</string>
@@ -177,7 +174,6 @@
     <string name="tools_storage_no_space">Nicht genug freier Speicher für den Test (%1$d MB frei).</string>
     <string name="tools_storage_failed">Speichertest fehlgeschlagen: %1$s</string>
     <string name="tile_subtitle">%1$s°C · RAM %2$d%%</string>
-    <string name="settings_tile_heading">Schnelleinstellungen</string>
     <string name="settings_tile_title">Kachel hinzufügen</string>
     <string name="settings_tile_description">Zeigt Akkutemperatur und RAM-Auslastung in der Benachrichtigungsleiste.</string>
     <string name="settings_tile_add">Zu den Schnelleinstellungen hinzufügen</string>
@@ -865,7 +861,6 @@
     <string name="network_speed_failed">Geschwindigkeitstest fehlgeschlagen: %1$s</string>
     <string name="tools_ram_title">Speichergeschwindigkeit (RAM)</string>
     <string name="tools_ram_body">Kopiert 1,5 Sekunden lang einen Speicherblock hin und her. Lese- plus Schreibbandbreite aus Sicht einer App, nicht das theoretische Maximum des Chips.</string>
-    <string name="tools_ram_run">RAM-Test starten</string>
     <string name="tools_ram_copy">Kopierbandbreite</string>
     <string name="tools_ram_gbps">%1$.1f GB/s</string>
     <string name="about_build_full">Vollversion: kann die optionale Latenzprüfung und den Geschwindigkeitstest ausführen.</string>

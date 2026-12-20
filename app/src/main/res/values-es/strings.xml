@@ -57,7 +57,6 @@
     <string name="about_source_url">github.com/ScoobyDouche/PhoneDiagnosticTool</string>
     <string name="about_source_action">abrir el repositorio del código fuente en un navegador</string>
     <string name="settings_title">Ajustes</string>
-    <string name="settings_privacy_heading">Privacidad y red</string>
     <string name="settings_latency_title">Prueba de latencia de red</string>
     <string name="settings_latency_description">Si está activada, mide el tiempo de una conexión TCP al servidor de abajo. No se envían datos ni informes.</string>
     <string name="settings_latency_target">Destino de la latencia</string>
@@ -69,7 +68,6 @@
     <string name="settings_redact_description">Omite la huella de compilación, el bootloader, la banda base y el host de compilación al compartir, guardar o copiar un informe.</string>
     <string name="settings_secure_title">Bloquear capturas de pantalla</string>
     <string name="settings_secure_description">Impide capturas y grabaciones de pantalla y oculta la vista previa de la app en Recientes.</string>
-    <string name="settings_background_heading">Segundo plano</string>
     <string name="settings_monitor_title">Seguir supervisando</string>
     <string name="settings_monitor_description">Mide batería y RAM cada 30 s con una notificación persistente. El registro se limita a %1$d líneas (se borran las más antiguas; ~0,5–1 MB lleno).</string>
     <string name="settings_tools_link">Herramientas · registro y prueba de carga</string>
@@ -169,7 +167,6 @@
     <string name="battery_watts_discharging">%1$.2f W de salida</string>
     <string name="tools_storage_title">Velocidad del almacenamiento</string>
     <string name="tools_storage_body">Escribe y vuelve a leer un archivo de %1$d MB en la caché de la app y luego lo borra. Rendimiento secuencial, más hasta 3 segundos de escrituras aleatorias sincronizadas de 4 KB (el patrón que usan las bases de datos de las apps). El archivo se acaba de escribir, así que la lectura puede incluir la caché de memoria y salir más alta que la propia memoria flash.</string>
-    <string name="tools_storage_run">Ejecutar prueba de almacenamiento</string>
     <string name="tools_storage_running">Probando…</string>
     <string name="tools_storage_write">Escritura</string>
     <string name="tools_storage_read">Lectura (puede venir de caché)</string>
@@ -177,7 +174,6 @@
     <string name="tools_storage_no_space">No hay espacio libre suficiente para la prueba (%1$d MB libres).</string>
     <string name="tools_storage_failed">Falló la prueba de almacenamiento: %1$s</string>
     <string name="tile_subtitle">%1$s°C · RAM %2$d%%</string>
-    <string name="settings_tile_heading">Ajustes rápidos</string>
     <string name="settings_tile_title">Añadir el icono</string>
     <string name="settings_tile_description">Muestra la temperatura de la batería y el uso de RAM en el panel de notificaciones.</string>
     <string name="settings_tile_add">Añadir a Ajustes rápidos</string>
@@ -533,6 +529,7 @@
     <plurals name="privacy_app_count">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
+        <item quantity="many">%1$d apps</item>
     </plurals>
     <string name="privacy_granted">Concedido</string>
     <string name="privacy_not_granted">No concedido</string>
@@ -584,6 +581,7 @@
     <plurals name="value_days_old">
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>
+        <item quantity="many">%1$d días</item>
     </plurals>
     <string name="label_keystore">Almacén de claves</string>
     <string name="keystore_strongbox">Chip de seguridad StrongBox</string>
@@ -711,14 +709,17 @@
     <plurals name="privacy_summary_items">
         <item quantity="one">%1$d cosa que conviene revisar</item>
         <item quantity="other">%1$d cosas que conviene revisar</item>
+        <item quantity="many">%1$d cosas que conviene revisar</item>
     </plurals>
     <plurals name="privacy_summary_settings">
         <item quantity="one">%1$d ajuste del dispositivo en rojo abajo</item>
         <item quantity="other">%1$d ajustes del dispositivo en rojo abajo</item>
+        <item quantity="many">%1$d ajustes del dispositivo en rojo abajo</item>
     </plurals>
     <plurals name="privacy_summary_apps">
         <item quantity="one">%1$d app instalada por fuera u oculta con acceso especial</item>
         <item quantity="other">%1$d apps instaladas por fuera u ocultas con acceso especial</item>
+        <item quantity="many">%1$d apps instaladas por fuera u ocultas con acceso especial</item>
     </plurals>
     <string name="label_measured_capacity">Capacidad medida</string>
     <string name="battery_measured_of_design">%1$d mAh (%2$d%% de %3$d)</string>
@@ -865,7 +866,6 @@
     <string name="network_speed_failed">Falló la prueba de velocidad: %1$s</string>
     <string name="tools_ram_title">Velocidad de la memoria</string>
     <string name="tools_ram_body">Copia un bloque de memoria de un lado a otro durante 1,5 segundos. Ancho de banda de lectura más escritura tal como lo ve una app, no el máximo teórico del chip.</string>
-    <string name="tools_ram_run">Ejecutar prueba de memoria</string>
     <string name="tools_ram_copy">Ancho de banda de copia</string>
     <string name="tools_ram_gbps">%1$.1f GB/s</string>
     <string name="about_build_full">Versión completa: puede ejecutar la prueba opcional de latencia y la de velocidad.</string>
