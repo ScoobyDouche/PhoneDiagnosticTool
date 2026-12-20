@@ -104,6 +104,8 @@ data class CertificatePayload(
     val bootloaderLocked: Boolean?,
     val encryption: String,
     val checkup: Map<String, String>,
+    /** Screen-on drain measured by the checkup's drain test, % per hour. */
+    val drainPerHour: Float? = null,
     val label: String?,
     val shopName: String?,
     val shopContact: String?
@@ -147,6 +149,7 @@ data class CertificatePayload(
             put("encryption", encryption)
         })
         put("checkup", JSONObject().apply { checkup.forEach { (k, v) -> put(k, v) } })
+        drainPerHour?.let { put("drainPerHour", Math.round(it * 10) / 10.0) }
         putOpt("label", label)
         putOpt("shopName", shopName)
         putOpt("shopContact", shopContact)
@@ -157,6 +160,7 @@ data class CertificatePayload(
             report: FullDeviceReport,
             checkup: CheckupResults,
             appVersion: String,
+            drainPerHour: Float? = null,
             label: String?,
             shopName: String?,
             shopContact: String?,
@@ -187,6 +191,7 @@ data class CertificatePayload(
                 checkup = CheckupTest.entries
                     .filter { checkup.status(it) != CheckStatus.NOT_RUN }
                     .associate { it.name to checkup.status(it).name },
+                drainPerHour = drainPerHour,
                 label = label?.trim()?.takeIf { it.isNotEmpty() },
                 shopName = shopName?.trim()?.takeIf { it.isNotEmpty() },
                 shopContact = shopContact?.trim()?.takeIf { it.isNotEmpty() }
@@ -228,6 +233,7 @@ data class CertificatePayload(
                 bootloaderLocked = if (sec.has("bootloaderLocked")) sec.getBoolean("bootloaderLocked") else null,
                 encryption = sec.optString("encryption"),
                 checkup = c.keys().asSequence().associateWith { c.getString(it) },
+                drainPerHour = if (o.has("drainPerHour")) o.getDouble("drainPerHour").toFloat() else null,
                 label = o.strOrNull("label"),
                 shopName = o.strOrNull("shopName"),
                 shopContact = o.strOrNull("shopContact")

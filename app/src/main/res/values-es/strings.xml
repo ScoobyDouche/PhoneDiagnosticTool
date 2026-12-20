@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spanish. Machine-assisted translation; corrections welcome. -->
+<!-- Machine-assisted translation; corrections welcome. -->
 <resources>
     <string name="app_name">Diagnóstico del teléfono</string>
     <string name="app_full_name">Phone Diagnostic Tool</string>
@@ -724,7 +724,7 @@
     <string name="battery_measured_of_design">%1$d mAh (%2$d%% de %3$d)</string>
     <string name="battery_mah">%1$d mAh</string>
     <string name="battery_measured_note">Calculada a partir de la carga que entró durante el último %1$d%% de una carga real. Cuanto más amplia la carga, más precisa; lo mejor es cargar desde menos del 30%% hasta completo.</string>
-    <string name="battery_measured_pending">Carga el teléfono un 20% o más con esta app abierta o el monitor en segundo plano activado, y se medirá la capacidad real de la batería.</string>
+    <string name="battery_measured_pending" formatted="false">Carga el teléfono un 20 por ciento o más con esta app abierta o el monitor en segundo plano activado, y se medirá la capacidad real de la batería.</string>
     <string name="tools_storage_random_write">Escritura aleatoria de 4 KB (sincronizada)</string>
     <string name="tools_storage_iops">%1$.0f IOPS</string>
     <string name="network_section_checks">Comprobaciones de conectividad</string>
@@ -1130,4 +1130,36 @@
     <string name="bench_gpu_temp">Temperatura de la batería</string>
     <string name="bench_gpu_ok">Mantuvo la velocidad: poca o ninguna reducción térmica.</string>
     <string name="bench_gpu_throttled">Se ralentizó claramente al calentarse (reducción térmica). Es normal en teléfonos finos con carga intensa prolongada.</string>
+    <string name="checkup_camera_back">Cámara trasera</string>
+    <string name="checkup_camera_front">Cámara frontal</string>
+    <string name="checkup_wifi">Wi-Fi</string>
+    <string name="checkup_bluetooth">Bluetooth</string>
+    <string name="checkup_drain">Consumo de batería</string>
+    <string name="checkup_camera_back_hint">Haz una foto con la cámara trasera en la app de cámara del propio teléfono y vuelve. Esta app nunca tiene acceso a la cámara.</string>
+    <string name="checkup_camera_front_hint">Hazte un selfi con la cámara frontal en la app de cámara del propio teléfono (cambia de cámara allí si abre la trasera) y vuelve.</string>
+    <string name="checkup_wifi_hint">Conéctate a cualquier red Wi-Fi. La prueba se supera en cuanto el teléfono se conecta.</string>
+    <string name="checkup_bluetooth_hint">Activa el Bluetooth. La prueba se supera en cuanto la radio está activada.</string>
+    <string name="checkup_drain_hint" formatted="false">Desconecta el teléfono y deja esta pantalla abierta 10 minutos con la pantalla encendida, con tu brillo habitual. Muestra lo rápido que baja la batería; un teléfono sano gasta así más o menos entre un 5 y un 15% por hora.</string>
+    <string name="checkup_open_camera">Abrir cámara</string>
+    <string name="checkup_no_camera_app">No hay ninguna app de cámara en este teléfono.</string>
+    <string name="checkup_camera_question">¿La foto salió nítida, con colores normales y sin manchas ni líneas?</string>
+    <string name="checkup_open_wifi">Abrir ajustes de Wi-Fi</string>
+    <string name="checkup_open_bluetooth">Abrir ajustes de Bluetooth</string>
+    <string name="checkup_wifi_seen">Conectado a Wi-Fi</string>
+    <string name="checkup_bluetooth_seen">Bluetooth activado</string>
+    <string name="checkup_drain_start">Empezar prueba de 10 minutos</string>
+    <string name="checkup_drain_stop">Parar ya (menos preciso)</string>
+    <string name="checkup_drain_progress">%1$d:%2$02d de 10:00 · mantén la pantalla encendida y el teléfono desconectado</string>
+    <string name="checkup_drain_result">%1$.1f%% por hora con la pantalla encendida</string>
+    <string name="checkup_drain_unplug">Desconecta antes el cargador.</string>
+    <string name="checkup_drain_plugged">El teléfono se conectó al cargador, así que la prueba se detuvo. Desconéctalo y vuelve a empezar.</string>
+    <string name="checkup_drain_no_data">Este teléfono no informó de suficientes datos de batería para medir el consumo.</string>
+    <string name="cert_pdf_drain">Consumo con pantalla encendida</string>
+    <string name="shop_verified_title">Modo tienda</string>
+    <string name="shop_verified_reference">Tu referencia (opcional)</string>
+    <string name="shop_verified_add">Añadir a mi lista de la tienda</string>
+    <string name="shop_verified_added">Añadido a tu lista de la tienda</string>
+    <string name="shop_verified_listed">Ya está en tu lista de la tienda.</string>
+    <string name="shop_verified_branded">PDF con tu marca</string>
+    <string name="shop_verified_branded_note">Vuelve a dibujar el PDF con el nombre y el logotipo de tu tienda. El archivo firmado va con él sin cambios, así que el código de verificación sigue coincidiendo.</string>
 </resources>

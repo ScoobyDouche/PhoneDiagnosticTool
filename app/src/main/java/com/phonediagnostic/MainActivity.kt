@@ -43,6 +43,8 @@ import com.phonediagnostic.ui.AppContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.phonediagnostic.ui.AppHost
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.phonediagnostic.ui.CertificateBundle
 import com.phonediagnostic.ui.DeviceViewModel
 import com.phonediagnostic.ui.LockScreen
@@ -429,6 +431,13 @@ class MainActivity : ComponentActivity(), AppHost {
     override fun exportShopCsv() {
         val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
         exports.save(viewModel.shopCsv().toByteArray(), ReportExports.MIME_CSV, "tested-phones-$stamp.csv")
+    }
+
+    override fun shareBrandedCertificate() {
+        lifecycleScope.launch {
+            val bundle = viewModel.brandedBundle()
+            if (bundle == null) toast(R.string.cert_file_unreadable) else shareCertificate(bundle)
+        }
     }
 
     override fun pickShopLogo() {

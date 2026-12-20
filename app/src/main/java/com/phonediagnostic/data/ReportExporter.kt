@@ -105,6 +105,11 @@ object ReportExporter {
         CheckupTest.MOTION -> "Motion sensor"
         CheckupTest.CHARGING -> "Charging port"
         CheckupTest.HEADPHONES -> "Headphones"
+        CheckupTest.CAMERA_BACK -> "Back camera"
+        CheckupTest.CAMERA_FRONT -> "Front camera"
+        CheckupTest.WIFI -> "Wi-Fi"
+        CheckupTest.BLUETOOTH -> "Bluetooth"
+        CheckupTest.BATTERY_DRAIN -> "Battery drain (screen on)"
     }
 
     private fun reportBody(report: FullDeviceReport): String {

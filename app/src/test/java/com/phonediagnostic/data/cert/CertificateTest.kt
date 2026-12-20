@@ -44,6 +44,8 @@ class CertificateTest {
         assertEquals(1, p.checkupPassed)
         assertEquals(1, p.checkupFailed)
         assertNull(CertificatePayload.parse(payload(label = null).toBytes()).label)
+        val withDrain = payload().copy(drainPerHour = 9.4f)
+        assertEquals(9.4f, CertificatePayload.parse(withDrain.toBytes()).drainPerHour!!, 0.001f)
     }
 
     @Test

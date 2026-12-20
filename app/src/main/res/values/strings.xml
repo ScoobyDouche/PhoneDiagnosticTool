@@ -788,7 +788,7 @@
     <string name="battery_measured_of_design">%1$d mAh (%2$d%% of %3$d)</string>
     <string name="battery_mah">%1$d mAh</string>
     <string name="battery_measured_note">Worked out from how much charge went in over the last %1$d%% of a real charge. Wider charges are more accurate; a charge from below 30%% to full is best.</string>
-    <string name="battery_measured_pending">Charge the phone by 20% or more with this app open or the background monitor on, and the real capacity of the battery will be measured.</string>
+    <string name="battery_measured_pending" formatted="false">Charge the phone by 20% or more with this app open or the background monitor on, and the real capacity of the battery will be measured.</string>
     <string name="tools_storage_random_write">Random 4 KB write (synced)</string>
     <string name="tools_storage_iops">%1$.0f IOPS</string>
     <string name="network_section_checks">Connectivity checks</string>
@@ -1212,4 +1212,40 @@
     <string name="bench_gpu_temp">Battery temperature</string>
     <string name="bench_gpu_ok">Held its speed: little or no thermal throttling.</string>
     <string name="bench_gpu_throttled">Slowed down noticeably as it warmed up (thermal throttling). Normal for thin phones under long heavy load.</string>
+
+    <!-- 1.7: more checkup tests -->
+    <string name="checkup_camera_back">Back camera</string>
+    <string name="checkup_camera_front">Front camera</string>
+    <string name="checkup_wifi">Wi-Fi</string>
+    <string name="checkup_bluetooth">Bluetooth</string>
+    <string name="checkup_drain">Battery drain</string>
+    <string name="checkup_camera_back_hint">Take a photo with the back camera in the phone\'s own camera app, then come back. This app never gets camera access.</string>
+    <string name="checkup_camera_front_hint">Take a selfie with the front camera in the phone\'s own camera app (switch cameras there if it opens the back one), then come back.</string>
+    <string name="checkup_wifi_hint">Connect to any Wi-Fi network. The test passes once the phone is connected.</string>
+    <string name="checkup_bluetooth_hint">Turn Bluetooth on. The test passes once the radio is on.</string>
+    <string name="checkup_drain_hint" formatted="false">Unplug the phone and leave this screen open for 10 minutes with the screen on, at your usual brightness. Shows how fast the battery drops; a healthy phone uses roughly 5 to 15% an hour like this.</string>
+    <string name="checkup_open_camera">Open camera</string>
+    <string name="checkup_no_camera_app">No camera app is available on this phone.</string>
+    <string name="checkup_camera_question">Was the photo sharp, with normal colours and no spots or lines?</string>
+    <string name="checkup_open_wifi">Open Wi-Fi settings</string>
+    <string name="checkup_open_bluetooth">Open Bluetooth settings</string>
+    <string name="checkup_wifi_seen">Connected to Wi-Fi</string>
+    <string name="checkup_bluetooth_seen">Bluetooth on</string>
+    <string name="checkup_drain_start">Start 10-minute test</string>
+    <string name="checkup_drain_stop">Stop now (less accurate)</string>
+    <string name="checkup_drain_progress">%1$d:%2$02d of 10:00 · keep the screen on and the phone unplugged</string>
+    <string name="checkup_drain_result">%1$.1f%% per hour with the screen on</string>
+    <string name="checkup_drain_unplug">Unplug the charger first.</string>
+    <string name="checkup_drain_plugged">The phone was plugged in, so the test stopped. Unplug it and start again.</string>
+    <string name="checkup_drain_no_data">This phone did not report enough battery data to measure the drain.</string>
+    <string name="cert_pdf_drain">Screen-on drain</string>
+
+    <!-- 1.7: shop mode on the shop\'s phone -->
+    <string name="shop_verified_title">Shop mode</string>
+    <string name="shop_verified_reference">Your reference (optional)</string>
+    <string name="shop_verified_add">Add to my shop list</string>
+    <string name="shop_verified_added">Added to your shop list</string>
+    <string name="shop_verified_listed">Already in your shop list.</string>
+    <string name="shop_verified_branded">Branded PDF</string>
+    <string name="shop_verified_branded_note">Redraws the PDF with your shop name and logo. The signed file goes with it unchanged, so the verification code still matches.</string>
 </resources>

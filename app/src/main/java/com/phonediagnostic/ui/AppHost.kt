@@ -34,4 +34,5 @@ interface AppHost {
     fun pickCertificateToVerify()
     fun exportShopCsv()
     fun pickShopLogo()
+    fun shareBrandedCertificate()
 }

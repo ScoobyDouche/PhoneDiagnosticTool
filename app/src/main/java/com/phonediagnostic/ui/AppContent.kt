@@ -111,6 +111,7 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
     val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val drainPerHour by viewModel.drainPerHour.collectAsStateWithLifecycle()
 
     // Back used to leave the app from every detail screen. Intercept
     // while there is somewhere to return to, and hold it entirely
@@ -444,7 +445,9 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                             onResult = { test, status -> viewModel.setCheckupResult(test, status) },
                             onCaptureVolumeKeys = { viewModel.setCaptureVolumeKeys(it) },
                             onReset = { viewModel.resetCheckup() },
-                            onBack = { viewModel.navigateBack() }
+                            onBack = { viewModel.navigateBack() },
+                            drainPerHour = drainPerHour,
+                            onDrainMeasured = { viewModel.setDrainPerHour(it) }
                         )
                     }
                     AppScreen.STABILITY -> {
@@ -488,7 +491,11 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                             onClearVerification = { viewModel.clearVerification() },
                             onExportCsv = { host.exportShopCsv() },
                             onClearShopLog = { viewModel.clearShopLog() },
-                            onBack = { viewModel.navigateBack() }
+                            onBack = { viewModel.navigateBack() },
+                            onAddVerifiedToShopLog = { ref ->
+                                if (viewModel.addVerifiedToShopLog(ref)) host.toast(R.string.shop_verified_added)
+                            },
+                            onShareBranded = { host.shareBrandedCertificate() }
                         )
                     }
                     AppScreen.SENSOR_DETAIL -> {

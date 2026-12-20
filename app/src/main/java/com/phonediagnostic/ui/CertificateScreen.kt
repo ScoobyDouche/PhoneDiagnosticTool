@@ -87,7 +87,9 @@ fun CertificateScreen(
     onClearVerification: () -> Unit,
     onExportCsv: () -> Unit,
     onClearShopLog: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onAddVerifiedToShopLog: (reference: String) -> Unit = {},
+    onShareBranded: () -> Unit = {}
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -112,7 +114,15 @@ fun CertificateScreen(
         ) {
             CreateCard(hasReport, checkup, busy, onCreate, onOpenCheckup)
             if (bundle != null) ResultCard(bundle, onShare, onSavePdf, onSaveFile)
-            VerifyCard(verification, onVerify, onClearVerification)
+            VerifyCard(verification, onVerify, onClearVerification) { result ->
+                if (shopMode && result.verdict != Verdict.INVALID) {
+                    ShopActions(
+                        alreadyListed = shopEntries.any { it.code == result.code },
+                        onAdd = onAddVerifiedToShopLog,
+                        onBranded = onShareBranded
+                    )
+                }
+            }
             if (shopMode) ShopLogCard(shopEntries, onExportCsv, onClearShopLog)
             Spacer(Modifier.size(8.dp))
         }
@@ -225,7 +235,12 @@ private fun ResultCard(bundle: CertificateBundle, onShare: () -> Unit, onSavePdf
 }
 
 @Composable
-private fun VerifyCard(result: VerificationResult?, onVerify: () -> Unit, onClear: () -> Unit) {
+private fun VerifyCard(
+    result: VerificationResult?,
+    onVerify: () -> Unit,
+    onClear: () -> Unit,
+    extra: @Composable (VerificationResult) -> Unit = {}
+) {
     SectionCard {
         Text(stringResource(R.string.cert_verify_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Muted(stringResource(R.string.cert_verify_intro))
@@ -237,7 +252,10 @@ private fun VerifyCard(result: VerificationResult?, onVerify: () -> Unit, onClea
             }
             if (result != null) TextButton(onClick = onClear) { Text(stringResource(R.string.cert_verify_clear)) }
         }
-        if (result != null) VerificationDetail(result)
+        if (result != null) {
+            VerificationDetail(result)
+            extra(result)
+        }
     }
 }
 
@@ -365,5 +383,35 @@ private fun ShopLogCard(entries: List<ShopLogEntry>, onExport: () -> Unit, onCle
                 TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
+    }
+}
+
+/**
+ * Shop mode on the shop's phone: keep a customer's checked certificate in
+ * this phone's list, and re-issue the PDF under the shop's own branding.
+ */
+@Composable
+private fun ShopActions(alreadyListed: Boolean, onAdd: (String) -> Unit, onBranded: () -> Unit) {
+    var reference by rememberSaveable { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.shop_verified_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        if (alreadyListed) {
+            Muted(stringResource(R.string.shop_verified_listed))
+        } else {
+            OutlinedTextField(
+                value = reference,
+                onValueChange = { reference = it.take(60) },
+                label = { Text(stringResource(R.string.shop_verified_reference)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = { onAdd(reference) }) { Text(stringResource(R.string.shop_verified_add)) }
+        }
+        OutlinedButton(onClick = onBranded) {
+            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.shop_verified_branded))
+        }
+        Muted(stringResource(R.string.shop_verified_branded_note))
     }
 }

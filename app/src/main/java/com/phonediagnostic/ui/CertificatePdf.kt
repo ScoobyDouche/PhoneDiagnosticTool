@@ -48,11 +48,17 @@ object CertificatePdf {
         payload: CertificatePayload,
         code: String?,
         selfCheck: VerificationResult?,
-        logo: Bitmap?
+        logo: Bitmap?,
+        /** A shop re-issuing someone else's certificate under its own name; the signed contents are unchanged. */
+        brandName: String? = null,
+        brandContact: String? = null
     ): ByteArray {
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-        Drawer(context, page.canvas).draw(payload, code, selfCheck, logo)
+        val shown = if (payload.shopName == null && brandName != null) {
+            payload.copy(shopName = brandName, shopContact = brandContact)
+        } else payload
+        Drawer(context, page.canvas).draw(shown, code, selfCheck, logo)
         doc.finishPage(page)
         return ByteArrayOutputStream().use { out ->
             doc.writeTo(out)
@@ -149,6 +155,9 @@ object CertificatePdf {
             val facts = ArrayList<Pair<String, String>>()
             facts += s(R.string.cert_pdf_battery_health) to (p.batteryHealthPercent?.let { "$it%" } ?: s(R.string.cert_pdf_not_readable))
             p.batteryCycles?.let { facts += s(R.string.cert_pdf_battery_cycles) to "$it" }
+            p.drainPerHour?.let {
+                facts += s(R.string.cert_pdf_drain) to String.format(Locale.getDefault(), "%.1f %%/h", it)
+            }
             if (p.batteryDesignMah != null || p.batteryMeasuredMah != null) {
                 facts += s(R.string.cert_pdf_battery_capacity) to
                     "${p.batteryMeasuredMah?.let { "$it" } ?: "—"} / ${p.batteryDesignMah?.let { "$it mAh" } ?: "—"}"

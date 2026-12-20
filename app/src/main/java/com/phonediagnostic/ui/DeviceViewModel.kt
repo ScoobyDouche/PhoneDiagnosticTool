@@ -438,6 +438,16 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     fun resetCheckup() {
         _checkup.value = CheckupResults()
+        _drainPerHour.value = null
+    }
+
+    /** Screen-on drain from the checkup's drain test, % per hour; goes on the certificate. */
+    private val _drainPerHour = MutableStateFlow<Float?>(null)
+    val drainPerHour: StateFlow<Float?> = _drainPerHour.asStateFlow()
+
+    fun setDrainPerHour(rate: Float?) {
+        _drainPerHour.value = rate
+        rate?.let { log.append(String.format(java.util.Locale.US, "Checkup: battery drain %.1f%%/h", it)) }
     }
 
     fun setCaptureVolumeKeys(capture: Boolean) {
@@ -716,6 +726,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                     report = report,
                     checkup = _checkup.value,
                     appVersion = BuildConfig.VERSION_NAME,
+                    drainPerHour = _drainPerHour.value,
                     label = label,
                     shopName = if (shop) _shopName.value else null,
                     shopContact = if (shop) _shopContact.value else null
@@ -735,10 +746,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 _certificate.value = CertificateBundle(signedPayload, cert, selfCheck, pdf, error)
                 log.append("Checkup certificate made" + (cert?.let { " (${it.code})" } ?: " (not signed: $error)"))
-                if (shop && cert != null) {
-                    shopLog.add(ShopLogEntry.of(signedPayload, cert.code))
-                    _shopEntries.value = shopLog.entries()
-                }
+                if (shop && cert != null) addToShopLog(ShopLogEntry.of(signedPayload, cert.code))
             } catch (e: Exception) {
                 log.append("Certificate failed: ${e.message ?: e.javaClass.simpleName}")
             } finally {
@@ -747,15 +755,62 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** The certificate behind [verification], for adding to the shop log or re-branding. */
+    private var verifiedCertificate: CheckupCertificate? = null
+
     fun verifyCertificate(bytes: ByteArray?) {
         if (bytes == null) return
         viewModelScope.launch(Dispatchers.Default) {
-            _verification.value = CertificateVerifier.verify(bytes)
+            val result = CertificateVerifier.verify(bytes)
+            verifiedCertificate = runCatching {
+                CheckupCertificate.fromFileJson(String(bytes, Charsets.UTF_8))
+            }.getOrNull()?.takeIf { result.verdict != com.phonediagnostic.data.cert.Verdict.INVALID }
+            _verification.value = result
         }
     }
 
     fun clearVerification() {
         _verification.value = null
+        verifiedCertificate = null
+    }
+
+    /** Skips a phone whose verification code is already listed. */
+    private fun addToShopLog(entry: ShopLogEntry): Boolean {
+        val existing = shopLog.entries()
+        if (existing.any { it.code == entry.code }) return false
+        shopLog.add(entry)
+        _shopEntries.value = existing + entry
+        return true
+    }
+
+    /**
+     * Shop mode on the shop's own phone: a certificate made on a customer's
+     * phone and checked here goes into this phone's list. [reference] is
+     * the shop's own stock number; it is not part of the signed contents.
+     */
+    fun addVerifiedToShopLog(reference: String): Boolean {
+        val cert = verifiedCertificate ?: return false
+        val payload = runCatching { CertificatePayload.parse(cert.payload) }.getOrNull() ?: return false
+        val entry = ShopLogEntry.of(payload, cert.code).let { e ->
+            reference.trim().takeIf { it.isNotEmpty() }?.let { e.copy(label = it) } ?: e
+        }
+        return addToShopLog(entry)
+    }
+
+    /**
+     * The checked certificate redrawn with this shop's name, contact line and
+     * logo. The signed file is passed on unchanged, so the code still matches.
+     */
+    suspend fun brandedBundle(): CertificateBundle? = withContext(Dispatchers.Default) {
+        val cert = verifiedCertificate ?: return@withContext null
+        val payload = runCatching { CertificatePayload.parse(cert.payload) }.getOrNull() ?: return@withContext null
+        val check = CertificateVerifier.verify(cert)
+        val pdf = com.phonediagnostic.ui.CertificatePdf.render(
+            appContext, payload, cert.code, check, ShopBranding.logo(appContext),
+            brandName = _shopName.value.takeIf { it.isNotBlank() },
+            brandContact = _shopContact.value.takeIf { it.isNotBlank() }
+        )
+        CertificateBundle(payload, cert, check, pdf, null)
     }
 
     fun setShopMode(enabled: Boolean) {
