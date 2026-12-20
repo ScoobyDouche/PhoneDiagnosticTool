@@ -125,12 +125,26 @@ object CertificateVerifier {
         val made = Date(payload.createdAtMs)
         var chainOk = true
         var chainDetail = ""
+        // The attestation record may appear on the leaf only.
+        if (x509.drop(1).any { it.getExtensionValue(KeyAttestation.OID) != null }) {
+            chainOk = false
+            chainDetail = "Attestation record outside the leaf certificate"
+        }
         for (i in x509.indices) {
+            if (!chainOk) break
             val issuer = if (i + 1 < x509.size) x509[i + 1] else x509[i]
             val ok = runCatching { x509[i].verify(issuer.publicKey); true }.getOrDefault(false)
             if (!ok) {
                 chainOk = false
                 chainDetail = "Certificate ${i + 1} of ${x509.size} is not signed by its issuer"
+                break
+            }
+            // Every issuer must be a CA allowed to sign certificates. Without
+            // this, a genuine attested key from any app could sign a forged
+            // leaf carrying a made-up attestation record.
+            if (i + 1 < x509.size && (issuer.basicConstraints < 0 || issuer.keyUsage?.getOrNull(5) != true)) {
+                chainOk = false
+                chainDetail = "Certificate ${i + 2} of ${x509.size} is not a certificate authority"
                 break
             }
             if (i > 0 && runCatching { x509[i].checkValidity(made); true }.getOrDefault(false).not()) {
