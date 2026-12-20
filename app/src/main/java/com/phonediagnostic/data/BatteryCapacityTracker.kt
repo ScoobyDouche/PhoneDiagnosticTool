@@ -1,6 +1,7 @@
 package com.phonediagnostic.data
 
 import android.content.Context
+import org.json.JSONArray
 
 /** A full-capacity figure measured over part of a real charge. */
 data class MeasuredCapacity(
@@ -33,7 +34,11 @@ class BatteryCapacityTracker private constructor(context: Context) {
             return
         }
         if (!prefs.contains(KEY_START_LEVEL)) {
-            prefs.edit().putInt(KEY_START_LEVEL, level).putLong(KEY_START_COUNTER, chargeCounterUah).apply()
+            prefs.edit()
+                .putInt(KEY_START_LEVEL, level)
+                .putLong(KEY_START_COUNTER, chargeCounterUah)
+                .putLong(KEY_SESSION_AT, nowMs)
+                .apply()
             return
         }
         val startLevel = prefs.getInt(KEY_START_LEVEL, level)
@@ -43,12 +48,23 @@ class BatteryCapacityTracker private constructor(context: Context) {
         if (prefs.getInt(KEY_FULL_MAH, 0) == estimate && prefs.getInt(KEY_SPAN, 0) == span) return
         // Keep the widest measurement from this charge; a later, narrower one
         // from a new charge still replaces an old one so the figure tracks wear.
+        val point = MeasuredCapacity(estimate, span, prefs.getLong(KEY_SESSION_AT, nowMs))
         prefs.edit()
             .putInt(KEY_FULL_MAH, estimate)
             .putInt(KEY_SPAN, span)
             .putLong(KEY_AT, nowMs)
+            .putString(KEY_HISTORY, encode(upsert(history(), point)))
             .apply()
     }
+
+    /**
+     * One measurement per charge, oldest first, for the months-long trend.
+     * Each entry is the widest measurement of its charge, dated when that
+     * charge began.
+     */
+    fun history(): List<MeasuredCapacity> =
+        // Installs from before the history existed still have their last measurement.
+        decode(prefs.getString(KEY_HISTORY, null)).ifEmpty { listOfNotNull(latest()) }
 
     fun latest(): MeasuredCapacity? {
         val mah = prefs.getInt(KEY_FULL_MAH, 0).takeIf { it > 0 } ?: return null
@@ -66,6 +82,40 @@ class BatteryCapacityTracker private constructor(context: Context) {
         private const val KEY_FULL_MAH = "full_mah"
         private const val KEY_SPAN = "span"
         private const val KEY_AT = "at"
+        private const val KEY_SESSION_AT = "session_at"
+        private const val KEY_HISTORY = "history"
+
+        /** About two years of daily charges; older points are dropped. */
+        const val MAX_HISTORY = 730
+
+        /**
+         * Pure. Replaces the entry for the same charge (same start time) when
+         * the new one covers at least as wide a span, else appends; keeps the
+         * newest [MAX_HISTORY].
+         */
+        fun upsert(history: List<MeasuredCapacity>, point: MeasuredCapacity): List<MeasuredCapacity> {
+            val existing = history.indexOfFirst { it.measuredAtMs == point.measuredAtMs }
+            val next = when {
+                existing < 0 -> history + point
+                history[existing].spanPercent <= point.spanPercent ->
+                    history.toMutableList().also { it[existing] = point }
+                else -> history
+            }
+            return next.sortedBy { it.measuredAtMs }.takeLast(MAX_HISTORY)
+        }
+
+        fun encode(history: List<MeasuredCapacity>): String = JSONArray().apply {
+            history.forEach { put(JSONArray().put(it.measuredAtMs).put(it.fullMah).put(it.spanPercent)) }
+        }.toString()
+
+        fun decode(json: String?): List<MeasuredCapacity> = runCatching {
+            if (json.isNullOrBlank()) return emptyList()
+            val arr = JSONArray(json)
+            (0 until arr.length()).map {
+                val e = arr.getJSONArray(it)
+                MeasuredCapacity(fullMah = e.getInt(1), spanPercent = e.getInt(2), measuredAtMs = e.getLong(0))
+            }
+        }.getOrDefault(emptyList())
 
         /** Below this rise the 1 % level granularity makes the estimate too coarse. */
         const val MIN_SPAN_PERCENT = 20

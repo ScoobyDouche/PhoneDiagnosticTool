@@ -90,6 +90,8 @@ data class BatteryInfo(
     val chargeCounterUah: Long? = null,
     /** Full capacity measured over a real charge; see BatteryCapacityTracker. */
     val measuredCapacity: MeasuredCapacity? = null,
+    /** One measured capacity per charge, oldest first (see [BatteryCapacityTracker.history]). */
+    val capacityHistory: List<MeasuredCapacity> = emptyList(),
     /** Present full-charge capacity in mAh, from the fuel gauge. Null if not exposed. */
     val fullChargeMah: Int? = null,
     /** Factory design capacity in mAh, from the fuel gauge. Null if not exposed. */

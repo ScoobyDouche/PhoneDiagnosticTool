@@ -593,6 +593,7 @@ class DeviceInfoCollector(private val context: Context) {
 
         return BatteryInfo(
             measuredCapacity = tracker.latest(),
+            capacityHistory = tracker.history(),
             level = batteryPct, status = status, health = health, temperature = temperature,
             voltage = voltage, technology = technology, isCharging = isCharging,
             powerSource = powerSource, currentNowMa = currentNowMa, currentAvgMa = currentAvgMa,
