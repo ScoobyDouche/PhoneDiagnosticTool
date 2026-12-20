@@ -108,6 +108,7 @@ Kept in the app's private internal storage:
 - a **rotating diagnostic log**, capped at 5000 lines and by default 7 days (1, 7 or 30 in Settings)
 - a **metric history** of battery, temperature and RAM samples, capped at 24 hours
 - only if you turn on **Remember app permissions**: the list of which apps held which sensitive access at the last Privacy audit (deleted when you turn it off)
+- the **phone checkup** results (pass / fail per test, and the drain figure), until you tap Reset
 - small settings-style values: the health baseline, the measured battery capacity (one figure per charge, up to about two years) and flash wear readings when they change
 - only in **Shop mode**: your shop name, contact line and logo, and the list of phones you certified (date, label, model, score, battery health, checkup result, verification code)
 

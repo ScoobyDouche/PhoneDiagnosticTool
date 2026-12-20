@@ -419,7 +419,8 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     // ------------------------------------------------------------------ checkup
 
-    private val _checkup = MutableStateFlow(CheckupResults())
+    private val savedCheckup = com.phonediagnostic.data.CheckupStore.load(appContext)
+    private val _checkup = MutableStateFlow(savedCheckup?.results ?: CheckupResults())
     val checkup: StateFlow<CheckupResults> = _checkup.asStateFlow()
 
     private val _volumeKeysSeen = MutableStateFlow<Set<Int>>(emptySet())
@@ -433,20 +434,27 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setCheckupResult(test: CheckupTest, status: CheckStatus) {
         _checkup.value = _checkup.value.with(test, status)
+        persistCheckup()
         log.append("Checkup: ${test.name.lowercase()} ${status.name.lowercase()}")
     }
 
     fun resetCheckup() {
         _checkup.value = CheckupResults()
         _drainPerHour.value = null
+        persistCheckup()
+    }
+
+    private fun persistCheckup() {
+        com.phonediagnostic.data.CheckupStore.save(appContext, _checkup.value, _drainPerHour.value)
     }
 
     /** Screen-on drain from the checkup's drain test, % per hour; goes on the certificate. */
-    private val _drainPerHour = MutableStateFlow<Float?>(null)
+    private val _drainPerHour = MutableStateFlow(savedCheckup?.drainPerHour)
     val drainPerHour: StateFlow<Float?> = _drainPerHour.asStateFlow()
 
     fun setDrainPerHour(rate: Float?) {
         _drainPerHour.value = rate
+        persistCheckup()
         rate?.let { log.append(String.format(java.util.Locale.US, "Checkup: battery drain %.1f%%/h", it)) }
     }
 
