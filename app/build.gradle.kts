@@ -108,6 +108,14 @@ android {
         aidl = true
     }
 
+    testOptions {
+        unitTests.all {
+            // Optional: ./gradlew test -Dcert.fixture=/path/to/…-certificate.json
+            // checks a real certificate made on a phone (see CertificateTest).
+            it.systemProperty("cert.fixture", System.getProperty("cert.fixture") ?: "")
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

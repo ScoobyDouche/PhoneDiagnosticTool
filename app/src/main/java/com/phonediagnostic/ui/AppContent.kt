@@ -100,6 +100,17 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
     val baseline by viewModel.baseline.collectAsStateWithLifecycle()
     val volumeKeysSeen by viewModel.volumeKeysSeen.collectAsStateWithLifecycle()
     val stabilityLoading by viewModel.stabilityLoading.collectAsStateWithLifecycle()
+    val certificate by viewModel.certificate.collectAsStateWithLifecycle()
+    val certificateBusy by viewModel.certificateBusy.collectAsStateWithLifecycle()
+    val verification by viewModel.verification.collectAsStateWithLifecycle()
+    val shopMode by viewModel.shopMode.collectAsStateWithLifecycle()
+    val shopName by viewModel.shopName.collectAsStateWithLifecycle()
+    val shopContact by viewModel.shopContact.collectAsStateWithLifecycle()
+    val shopHasLogo by viewModel.shopHasLogo.collectAsStateWithLifecycle()
+    val shopEntries by viewModel.shopEntries.collectAsStateWithLifecycle()
+    val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
+    val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
 
     // Back used to leave the app from every detail screen. Intercept
     // while there is somewhere to return to, and hold it entirely
@@ -187,12 +198,21 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                                 }
                             },
                             quickActions = {
-                                QuickActions(
-                                    onCheckup = { viewModel.openCheckup() },
-                                    onSpeedTests = { viewModel.openBenchmarks() },
-                                    onPrivacy = { viewModel.openPrivacy() },
-                                    onNetwork = { viewModel.openNetwork() }
-                                )
+                                androidx.compose.foundation.layout.Column {
+                                    availableUpdate?.let { tag ->
+                                        UpdateBanner(
+                                            tag = tag,
+                                            onDownload = { host.openUrl(com.phonediagnostic.data.UpdateChecker.RELEASES_PAGE) },
+                                            onDismiss = { viewModel.dismissUpdate() }
+                                        )
+                                    }
+                                    QuickActions(
+                                        onCheckup = { viewModel.openCheckup() },
+                                        onSpeedTests = { viewModel.openBenchmarks() },
+                                        onPrivacy = { viewModel.openPrivacy() },
+                                        onNetwork = { viewModel.openNetwork() }
+                                    )
+                                }
                             }
                         )
                     }
@@ -241,6 +261,7 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                             onOpenHardware = { viewModel.openHardware() },
                             onOpenStability = { viewModel.openStability() },
                             onOpenCheckup = { viewModel.openCheckup() },
+                            onOpenCertificate = { viewModel.openCertificate() },
                             onOpenTools = { viewModel.openTools() },
                             onOpenBenchmarks = { viewModel.openBenchmarks() },
                             onOpenNetworkActivity = { viewModel.openNetworkActivity() },
@@ -295,7 +316,25 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                             onWipeAll = {
                                 viewModel.wipeAllData()
                                 host.toast(R.string.settings_wipe_done)
-                            }
+                            },
+                            shop = ShopSettingsState(
+                                shopMode = shopMode,
+                                shopName = shopName,
+                                shopContact = shopContact,
+                                hasLogo = shopHasLogo,
+                                onShopModeChange = { viewModel.setShopMode(it) },
+                                onShopNameChange = { viewModel.setShopName(it) },
+                                onShopContactChange = { viewModel.setShopContact(it) },
+                                onPickLogo = { host.pickShopLogo() },
+                                onClearLogo = { viewModel.clearShopLogo() }
+                            ),
+                            update = UpdateSettingsState(
+                                enabled = updateCheck,
+                                status = updateStatus,
+                                latestTag = availableUpdate,
+                                onEnabledChange = { viewModel.setUpdateCheck(it) },
+                                onCheckNow = { viewModel.checkForUpdates(force = true) }
+                            )
                         )
                     }
                     AppScreen.BENCHMARKS -> {
@@ -429,6 +468,27 @@ fun AppContent(viewModel: DeviceViewModel, host: AppHost) {
                             onBack = { viewModel.navigateBack() },
                             onRefresh = { viewModel.loadPrivacyAudit() },
                             onOpenAppInfo = { host.openAppInfo(it) }
+                        )
+                    }
+                    AppScreen.CERTIFICATE -> {
+                        CertificateScreen(
+                            hasReport = report != null,
+                            checkup = checkup,
+                            bundle = certificate,
+                            busy = certificateBusy,
+                            verification = verification,
+                            shopMode = shopMode,
+                            shopEntries = shopEntries,
+                            onCreate = { viewModel.createCertificate(it) },
+                            onShare = { certificate?.let { host.shareCertificate(it) } },
+                            onSavePdf = { certificate?.let { host.saveCertificatePdf(it) } },
+                            onSaveFile = { certificate?.let { host.saveCertificateFile(it) } },
+                            onOpenCheckup = { viewModel.openCheckup() },
+                            onVerify = { host.pickCertificateToVerify() },
+                            onClearVerification = { viewModel.clearVerification() },
+                            onExportCsv = { host.exportShopCsv() },
+                            onClearShopLog = { viewModel.clearShopLog() },
+                            onBack = { viewModel.navigateBack() }
                         )
                     }
                     AppScreen.SENSOR_DETAIL -> {

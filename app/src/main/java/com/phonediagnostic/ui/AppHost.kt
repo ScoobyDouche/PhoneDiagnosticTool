@@ -26,4 +26,12 @@ interface AppHost {
     fun addQuickTileAction(): (() -> Unit)?
 
     fun toast(@StringRes message: Int)
+
+    fun openUrl(url: String)
+    fun shareCertificate(bundle: CertificateBundle)
+    fun saveCertificatePdf(bundle: CertificateBundle)
+    fun saveCertificateFile(bundle: CertificateBundle)
+    fun pickCertificateToVerify()
+    fun exportShopCsv()
+    fun pickShopLogo()
 }

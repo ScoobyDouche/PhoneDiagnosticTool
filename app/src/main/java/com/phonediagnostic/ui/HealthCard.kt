@@ -36,7 +36,7 @@ import java.util.Date
 import java.util.Locale
 
 @StringRes
-private fun factorLabel(f: HealthFactor): Int = when (f) {
+fun factorLabel(f: HealthFactor): Int = when (f) {
     HealthFactor.BATTERY_WORN -> R.string.health_battery_worn
     HealthFactor.BATTERY_VERY_WORN -> R.string.health_battery_very_worn
     HealthFactor.BATTERY_FAULT -> R.string.health_battery_fault

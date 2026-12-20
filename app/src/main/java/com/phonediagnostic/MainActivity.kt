@@ -43,6 +43,7 @@ import com.phonediagnostic.ui.AppContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.phonediagnostic.ui.AppHost
+import com.phonediagnostic.ui.CertificateBundle
 import com.phonediagnostic.ui.DeviceViewModel
 import com.phonediagnostic.ui.LockScreen
 import com.phonediagnostic.ui.theme.PhoneDiagnosticTheme
@@ -379,6 +380,61 @@ class MainActivity : ComponentActivity(), AppHost {
     override fun copyText() {
         val report = currentReport() ?: return
         exports.copySensitive(reportText(report))
+    }
+
+    // -------------------------------------------------------------- certificate
+
+    override fun openUrl(url: String) {
+        try {
+            // No FLAG_ACTIVITY_NEW_TASK: Back from the browser returns here.
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            copyUrlToClipboard(url, R.string.toast_no_browser)
+        }
+    }
+
+    override fun shareCertificate(bundle: CertificateBundle) {
+        val files = buildList {
+            add(bundle.pdfName to bundle.pdf)
+            bundle.certificate?.let { add(bundle.certificateName to it.toFileJson().toByteArray()) }
+        }
+        exports.shareFiles(
+            files,
+            if (files.size == 1) ReportExports.MIME_PDF else "*/*",
+            getString(R.string.cert_share_subject),
+            getString(R.string.cert_share_chooser)
+        )
+    }
+
+    override fun saveCertificatePdf(bundle: CertificateBundle) {
+        exports.save(bundle.pdf, ReportExports.MIME_PDF, bundle.pdfName)
+    }
+
+    override fun saveCertificateFile(bundle: CertificateBundle) {
+        val cert = bundle.certificate ?: return
+        exports.save(cert.toFileJson().toByteArray(), ReportExports.MIME_JSON, bundle.certificateName)
+    }
+
+    override fun pickCertificateToVerify() {
+        // Downloaded or messaged files often lose their type, so accept any.
+        exports.open(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) { bytes ->
+            if (bytes == null) {
+                toast(R.string.cert_file_unreadable)
+            } else {
+                viewModel.verifyCertificate(bytes)
+            }
+        }
+    }
+
+    override fun exportShopCsv() {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+        exports.save(viewModel.shopCsv().toByteArray(), ReportExports.MIME_CSV, "tested-phones-$stamp.csv")
+    }
+
+    override fun pickShopLogo() {
+        exports.open(arrayOf("image/*")) { bytes ->
+            if (bytes != null && !viewModel.setShopLogo(bytes)) toast(R.string.shop_logo_bad)
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

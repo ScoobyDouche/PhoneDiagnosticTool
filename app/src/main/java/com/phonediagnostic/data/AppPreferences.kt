@@ -111,7 +111,52 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_PERMISSION_SNAPSHOT, false)
         set(value) = prefs.edit().putBoolean(KEY_PERMISSION_SNAPSHOT, value).apply()
 
+    /** Shop mode: branding on certificates and a log of every phone tested. Off by default. */
+    var shopMode: Boolean
+        get() = prefs.getBoolean(KEY_SHOP_MODE, false)
+        set(value) = prefs.edit().putBoolean(KEY_SHOP_MODE, value).apply()
+
+    var shopName: String
+        get() = prefs.getString(KEY_SHOP_NAME, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SHOP_NAME, value.take(MAX_SHOP_TEXT)).apply()
+
+    /** Phone, website or address line printed under the shop name. */
+    var shopContact: String
+        get() = prefs.getString(KEY_SHOP_CONTACT, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SHOP_CONTACT, value.take(MAX_SHOP_TEXT)).apply()
+
+    /**
+     * Opt-in check for a newer release on GitHub (full build only). Off by
+     * default: it is a connection to github.com.
+     */
+    var updateCheck: Boolean
+        get() = BuildConfig.NETWORK_ENABLED && prefs.getBoolean(KEY_UPDATE_CHECK, false)
+        set(value) = prefs.edit().putBoolean(KEY_UPDATE_CHECK, value).apply()
+
+    /** Wall-clock time of the last automatic update check, to keep it to once a day. */
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+
+    /** Newest release tag seen by the update check, e.g. "v1.8.0"; blank when none newer. */
+    var latestReleaseTag: String
+        get() = prefs.getString(KEY_LATEST_RELEASE, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_LATEST_RELEASE, value).apply()
+
+    /** A release the user dismissed on the Overview banner. */
+    var dismissedReleaseTag: String
+        get() = prefs.getString(KEY_DISMISSED_RELEASE, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_DISMISSED_RELEASE, value).apply()
+
     companion object {
+        private const val KEY_DISMISSED_RELEASE = "dismissed_release_tag"
+        const val MAX_SHOP_TEXT = 80
+        private const val KEY_SHOP_MODE = "shop_mode"
+        private const val KEY_SHOP_NAME = "shop_name"
+        private const val KEY_SHOP_CONTACT = "shop_contact"
+        private const val KEY_UPDATE_CHECK = "update_check"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
+        private const val KEY_LATEST_RELEASE = "latest_release_tag"
         val LOG_RETENTION_CHOICES = listOf(1, 7, 30)
         private const val KEY_SPEED_TEST = "speed_test_enabled"
         private const val KEY_SPEED_SERVER = "speed_test_server"
