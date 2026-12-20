@@ -76,6 +76,7 @@ object CertificateVerifier {
         VerificationCheck.Kind.FORMAT,
         VerificationCheck.Kind.SIGNATURE,
         VerificationCheck.Kind.CHAIN,
+        VerificationCheck.Kind.GOOGLE_ROOT,
         VerificationCheck.Kind.CHALLENGE
     )
 
@@ -141,7 +142,14 @@ object CertificateVerifier {
         checks += VerificationCheck(VerificationCheck.Kind.CHAIN, chainOk, chainDetail)
 
         val rootKey = hex(CheckupCertificate.sha256(x509.last().publicKey.encoded))
-        checks += VerificationCheck(VerificationCheck.Kind.GOOGLE_ROOT, rootKey in GOOGLE_ROOT_KEYS)
+        val googleRoot = rootKey in GOOGLE_ROOT_KEYS
+        checks += VerificationCheck(VerificationCheck.Kind.GOOGLE_ROOT, googleRoot)
+
+        // Everything below comes from the attestation record, which is only
+        // as trustworthy as the chain that signed it. Anyone can mint their
+        // own chain claiming "official app, secure hardware", so without an
+        // intact chain to Google none of those claims are evaluated or shown.
+        if (!chainOk || !googleRoot) return finish(checks, payload, cert, null)
 
         // 3. The attestation record.
         val att = runCatching { KeyAttestation.from(leaf) }.getOrNull()

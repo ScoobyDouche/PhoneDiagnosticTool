@@ -31,6 +31,9 @@ class ShopLogTest {
         assertEquals("'=HYPERLINK(1)", ShopLog.csvField("=HYPERLINK(1)"))
         assertEquals("'-5", ShopLog.csvField("-5"))
         assertEquals("plain", ShopLog.csvField("plain"))
+        assertEquals("'  =1+1", ShopLog.csvField("  =1+1"))
+        assertEquals("'\t=1", ShopLog.csvField("\t=1"))
+        assertEquals("\"'\r=1\"", ShopLog.csvField("\r=1"))
     }
 
     @Test

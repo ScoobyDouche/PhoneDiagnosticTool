@@ -152,8 +152,11 @@ class ShopLog private constructor(context: Context) {
         }
 
         internal fun csvField(value: String): String {
-            // A leading = + - @ makes spreadsheets run the cell as a formula.
-            val safe = if (value.isNotEmpty() && value[0] in "=+-@") "'$value" else value
+            // A leading = + - @ (or a tab / carriage return, or any of those
+            // after leading spaces) makes spreadsheets run the cell as a formula.
+            val first = value.trimStart(' ').firstOrNull()
+            val risky = value.isNotEmpty() && (value[0] == '\t' || value[0] == '\r' || (first != null && first in "=+-@"))
+            val safe = if (risky) "'$value" else value
             return if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
                 "\"" + safe.replace("\"", "\"\"") + "\""
             } else {
