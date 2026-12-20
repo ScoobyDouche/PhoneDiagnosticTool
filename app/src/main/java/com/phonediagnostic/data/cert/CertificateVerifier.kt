@@ -2,7 +2,10 @@ package com.phonediagnostic.data.cert
 
 import java.io.ByteArrayInputStream
 import java.security.Signature
+import java.security.cert.CertPathValidator
 import java.security.cert.CertificateFactory
+import java.security.cert.PKIXParameters
+import java.security.cert.TrustAnchor
 import java.security.cert.X509Certificate
 import java.util.Date
 
@@ -153,6 +156,18 @@ object CertificateVerifier {
                 break
             }
         }
+        // Then the standard PKIX path check against the pinned Google root
+        // certificates, which also enforces CA flags, key usage and path
+        // length. Revocation needs the network, so it is off (see the note on
+        // the screen). Checked at the leaf's own start time or later: the
+        // payload's clock reading is taken just before the key is made.
+        if (chainOk) {
+            val err = pkixError(x509, Date(maxOf(payload.createdAtMs, x509[0].notBefore.time)))
+            if (err != null) {
+                chainOk = false
+                chainDetail = err
+            }
+        }
         checks += VerificationCheck(VerificationCheck.Kind.CHAIN, chainOk, chainDetail)
 
         val rootKey = hex(CheckupCertificate.sha256(x509.last().publicKey.encoded))
@@ -219,6 +234,22 @@ object CertificateVerifier {
             else -> Verdict.TRUSTED
         }
         return VerificationResult(verdict, checks, payload, cert.code, att)
+    }
+
+    /** Null when [chain] validates to one of [GoogleRoots]; otherwise why not. */
+    private fun pkixError(chain: List<X509Certificate>, at: Date): String? = try {
+        val anchors = GoogleRoots.certificates.map { TrustAnchor(it, null) }.toSet()
+        // The anchor itself is not part of the path PKIX validates.
+        val path = chain.filterNot { c -> GoogleRoots.certificates.any { it.publicKey == c.publicKey } }
+        val params = PKIXParameters(anchors).apply {
+            isRevocationEnabled = false
+            date = at
+        }
+        CertPathValidator.getInstance("PKIX")
+            .validate(CertificateFactory.getInstance("X.509").generateCertPath(path), params)
+        null
+    } catch (e: Exception) {
+        e.message ?: e.javaClass.simpleName
     }
 
     private fun invalid(check: VerificationCheck) = VerificationResult(Verdict.INVALID, listOf(check))
